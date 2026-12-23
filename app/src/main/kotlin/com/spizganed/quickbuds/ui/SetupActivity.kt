@@ -232,21 +232,6 @@ class SetupActivity : Activity() {
     private fun welcome() {
         icon()
         heading(R.string.welcome_title, 0, centered = true)
-        body.addView(TextView(this).apply {
-            setText(R.string.about_tagline)
-            textSize = 16f
-            setTextColor(p.text)
-            gravity = Gravity.CENTER
-            setPadding(dp(4f), 0, dp(4f), dp(8f))
-        })
-        body.addView(TextView(this).apply {
-            setText(R.string.welcome_body)
-            textSize = 14f
-            setTextColor(p.textSecondary)
-            gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.2f)
-            setPadding(dp(4f), 0, dp(4f), dp(16f))
-        })
     }
 
     /** Style, theme and wallpaper colours: the same controls as Settings > Theme, the first choices shown in one place. */

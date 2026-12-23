@@ -25,38 +25,147 @@ class SettingsActivity : Activity() {
         ThemeRes.select(this)
         super.onCreate(savedInstanceState)
 
+        val dp = { v: Float -> ThemeRes.dp(this, v) }
+        val p = ThemeRes.palette(this)
+        val isMat = ThemeRes.material(this)
         val root = SettingRowFactory.screen(this)
-        root.addView(SettingRowFactory.title(this, R.string.settings_title))
 
-        fun section(labelRes: Int, vararg rows: android.view.View) {
-            root.addView(SettingRowFactory.sectionLabel(this, labelRes))
+        // --- Pill header matching preview (Back + Settings pill on left, Moon/Sun toggle on right) ---
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(12f) }
+        }
+        val backPill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            minimumHeight = dp(44f)
+            setPadding(dp(14f), 0, dp(18f), 0)
+            background = ThemeRes.ripple(this@SettingsActivity, ThemeRes.iconButton(this@SettingsActivity, ThemeRes.FULL))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { finish() }
+            addView(android.widget.ImageView(this@SettingsActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(8f) }
+                setImageDrawable(ThemeRes.tint(this@SettingsActivity, R.drawable.ic_set_arrow_left, p.text))
+                contentDescription = "Back"
+            })
+            addView(android.widget.TextView(this@SettingsActivity).apply {
+                text = "Settings"
+                textSize = 15f
+                typeface = ThemeRes.medium(this@SettingsActivity)
+                setTextColor(p.text)
+            })
+        }
+        header.addView(backPill)
+        header.addView(android.view.View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        })
+        header.addView(android.widget.ImageButton(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f))
+            setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            background = ThemeRes.ripple(this@SettingsActivity, ThemeRes.iconButton(this@SettingsActivity))
+            setImageDrawable(ThemeRes.tint(
+                this@SettingsActivity,
+                if (p.isLight) R.drawable.ic_sun else R.drawable.ic_moon,
+                if (isMat) p.textSecondary else p.accent
+            ))
+            contentDescription = if (p.isLight) "Switch to dark mode" else "Switch to light mode"
+            setOnClickListener {
+                val target = if (p.isLight) PaletteStore.autoDark(this@SettingsActivity) else PaletteStore.WHITE
+                if (PaletteStore.auto(this@SettingsActivity)) PaletteStore.setAuto(this@SettingsActivity, false)
+                PaletteStore.setActive(this@SettingsActivity, target)
+                ThemeRes.recreateFaded(this@SettingsActivity)
+            }
+        })
+        root.addView(header)
+
+        // --- Expressive / Pixel art pill toggle at top of Settings ---
+        val styleOrder = intArrayOf(2, 1)
+        root.addView(AncSegmentedView(this, listOf(
+            getString(R.string.widget_style_material),
+            getString(R.string.widget_style_nothing)
+        )).apply {
+            selected = styleOrder.indexOf(ThemeRes.style(this@SettingsActivity)).coerceAtLeast(0)
+            contentDescription = getString(R.string.widget_style_title)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(2f); bottomMargin = dp(6f) }
+            onSegmentTapped = { i ->
+                if (i != selected) {
+                    selected = i
+                    ThemeRes.setStyle(this@SettingsActivity, styleOrder[i])
+                    postDelayed({ ThemeRes.recreateFaded(this@SettingsActivity) }, 260)
+                }
+            }
+        })
+
+        fun sectionHeader(label: String) = android.widget.TextView(this).apply {
+            text = label.uppercase(java.util.Locale.ENGLISH)
+            setTextColor(p.accent)
+            textSize = 12f
+            letterSpacing = 0.08f
+            typeface = ThemeRes.bold(this@SettingsActivity)
+            setPadding(dp(8f), dp(18f), 0, dp(8f))
+        }
+
+        fun section(label: String, vararg rows: android.view.View) {
+            root.addView(sectionHeader(label))
             val card = SettingRowFactory.card(this)
             rows.forEach { SettingRowFactory.addRow(card, it) }
             root.addView(card)
         }
 
-        fun link(icon: Int, title: Int, sub: Int, onClick: () -> Unit) =
-            SettingRowFactory.build(this, icon, title, sub, SettingRowFactory.buildChevron(this), onClick = onClick)
+        fun link(icon: Int, title: String, sub: String, onClick: () -> Unit): LinearLayout {
+            val row = SettingRowFactory.build(this, icon, 0, 0, SettingRowFactory.buildChevron(this), onClick = onClick)
+            row.findViewWithTag<android.widget.TextView>(SettingRowFactory.TITLE_TAG).apply {
+                text = title
+                textSize = 14f
+            }
+            if (sub.isNotEmpty()) SettingRowFactory.subtitle(this, row).apply {
+                text = sub
+                textSize = 12f
+            }
+            return row
+        }
 
-        fun toggle(icon: Int, title: Int, sub: Int, key: String, default: Boolean) =
-            SettingRowFactory.prefSwitch(this, icon, title, sub, key, default)
+        fun toggle(icon: Int, title: String, sub: String, key: String, default: Boolean): LinearLayout {
+            val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
+            val sw = SettingRowFactory.buildSwitch(this, prefs.getBoolean(key, default))
+            sw.setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(key, on).apply() }
+            val row = SettingRowFactory.build(this, icon, 0, 0, sw) { sw.performClick() }
+            row.findViewWithTag<android.widget.TextView>(SettingRowFactory.TITLE_TAG).apply {
+                text = title
+                textSize = 14f
+            }
+            SettingRowFactory.subtitle(this, row).apply {
+                text = sub
+                textSize = 12f
+            }
+            return row
+        }
 
-        val themeRow = link(R.drawable.ic_palette, R.string.theme_title, 0) {
+        val themeRow = link(R.drawable.ic_set_palette, "Themes, colors & styles", "") {
             startActivity(Intent(this, ThemeActivity::class.java))
         }
-        themeSubtitle = SettingRowFactory.subtitle(this, themeRow)
-        section(R.string.settings_appearance,
+        themeSubtitle = SettingRowFactory.subtitle(this, themeRow).apply { textSize = 12f }
+        section("Appearance",
             themeRow,
-            link(R.drawable.ic_layout, R.string.settings_layout_title, R.string.settings_layout_sub) {
+            link(R.drawable.ic_set_layout, "Home layout", "Order and hide home rows") {
                 startActivity(Intent(this, HomeLayoutActivity::class.java))
             },
-            toggle(R.drawable.ic_haptics, R.string.settings_haptics_title, R.string.settings_haptics_sub, KEY_HAPTICS, true))
+            toggle(R.drawable.ic_set_haptics, "Haptics", "Subtle feedback on taps", KEY_HAPTICS, true))
 
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
-        val ancConnectRow = link(R.drawable.ic_connect_mode, R.string.settings_anc_connect_title, 0) {
+        val ancConnectRow = link(R.drawable.ic_set_headphones, "Noise mode on connect", "") {
             showAncOnConnectSheet()
         }
-        ancConnectSubtitle = SettingRowFactory.subtitle(this, ancConnectRow)
+        ancConnectSubtitle = SettingRowFactory.subtitle(this, ancConnectRow).apply { textSize = 12f }
         val connectPopupSw = SettingRowFactory.buildSwitch(
             this,
             prefs.getBoolean(KEY_CONNECT_POPUP, false) && canPopup()
@@ -74,54 +183,58 @@ class SettingsActivity : Activity() {
         }
         connectPopupSwitch = connectPopupSw
         val connectPopupRow = SettingRowFactory.build(
-            this, R.drawable.ic_popup, R.string.settings_connect_popup_title,
-            R.string.settings_connect_popup_sub, connectPopupSw
-        ) { connectPopupSw.performClick() }
-        section(R.string.settings_behavior,
-            toggle(R.drawable.ic_anc, R.string.settings_anc_pick_title, R.string.settings_anc_pick_sub, KEY_ANC_PICK_FIRST, false),
+            this, R.drawable.ic_set_smartphone, 0, 0, connectPopupSw
+        ) { connectPopupSw.performClick() }.also {
+            it.findViewWithTag<android.widget.TextView>(SettingRowFactory.TITLE_TAG).apply {
+                text = "Connect popup"
+                textSize = 14f
+            }
+            SettingRowFactory.subtitle(this, it).apply {
+                text = "Show card when buds connect"
+                textSize = 12f
+            }
+        }
+        section("Behavior",
+            toggle(R.drawable.ic_set_sliders, "Pick ANC strength first", "Wait for strength choice on tap", KEY_ANC_PICK_FIRST, false),
             ancConnectRow,
-            toggle(R.drawable.ic_battery, R.string.settings_clear_battery_title, R.string.settings_clear_battery_sub,
+            toggle(R.drawable.ic_set_battery, "Clear battery on disconnect", "Hide last levels after leaving case",
                 BudsService.PREF_CLEAR_BATTERY, false),
             connectPopupRow)
 
-        // Notifications and widgets have their own pages (the service, battery and chip rows; the widgets and the tile).
-        section(R.string.settings_notif_widgets,
-            link(R.drawable.ic_notifications, R.string.setup_perm_notif, R.string.settings_notif_sub) {
+        section("Notifications & widgets",
+            link(R.drawable.ic_set_bell, "Notifications", "Service, battery and chip rows") {
                 startActivity(Intent(this, NotificationSettingsActivity::class.java))
             },
-            link(R.drawable.ic_widgets, R.string.setup_widgets_title, R.string.settings_widgets_sub) {
+            link(R.drawable.ic_set_layout, "Widgets", "Home widgets and quick tile") {
                 startActivity(Intent(this, WidgetPageActivity::class.java))
             })
 
-        section(R.string.settings_help,
-            link(R.drawable.ic_check, R.string.settings_setup_title, R.string.settings_setup_sub) {
+        section("Help",
+            link(R.drawable.ic_set_check_circle, "Setup guide", "Run the first-launch guide again") {
                 startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_AGAIN, true))
             },
-            link(R.drawable.ic_warning, R.string.settings_issues_title, R.string.settings_issues_sub) {
+            link(R.drawable.ic_set_alert_triangle, "Known issues", "Model notes and workarounds") {
                 startActivity(Intent(this, KnownIssuesActivity::class.java))
             },
-            link(R.drawable.ic_test, R.string.test_title, R.string.test_sub) {
+            link(R.drawable.ic_set_flask, "Test your model", "Verify commands on your buds") {
                 startActivity(Intent(this, ModelTestActivity::class.java))
             },
-            link(R.drawable.ic_chat, R.string.problem_title, R.string.problem_sub) {
+            link(R.drawable.ic_set_message, "Report a problem", "Send diagnostics and notes") {
                 startActivity(Intent(this, ReportActivity::class.java))
             })
 
         val version = UpdateChecker.installed(this)
-        val updateRow = link(R.drawable.ic_update, R.string.row_update_title, 0) {
-            startActivity(Intent(this, UpdateActivity::class.java))
-        }
-        SettingRowFactory.subtitle(this, updateRow).text =
-            SettingRowFactory.described(getString(R.string.update_row_desc), getString(R.string.settings_update_sub, version))
-        section(R.string.settings_app,
-            updateRow,
-            link(R.drawable.ic_info, R.string.settings_about_title, R.string.settings_about_sub) {
+        section("App",
+            link(R.drawable.ic_set_download, "App update", "Check for new versions · $version") {
+                startActivity(Intent(this, UpdateActivity::class.java))
+            },
+            link(R.drawable.ic_set_info, "About", "SHOBDO by Swagata") {
                 startActivity(Intent(this, AboutActivity::class.java))
             },
-            link(R.drawable.ic_shield, R.string.about_privacy_title, R.string.settings_privacy_sub) {
+            link(R.drawable.ic_set_shield, "Privacy", "What the app stores and sends") {
                 startActivity(Intent(this, PrivacyActivity::class.java))
             },
-            toggle(R.drawable.ic_dev_tools, R.string.settings_devtools_title, R.string.settings_devtools_sub, KEY_DEV_TOOLS_BUTTON, false))
+            toggle(R.drawable.ic_set_wrench, "Dev tools button", "Show packet tools in header", KEY_DEV_TOOLS_BUTTON, false))
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(ThemeRes.color(this@SettingsActivity, R.attr.appColorBg))
@@ -138,7 +251,12 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
-        themeSubtitle?.text = SettingRowFactory.described(getString(R.string.theme_row_desc), ThemeRes.palette(this).name)
+        val toneLabel = when (PaletteStore.activeId(this)) {
+            PaletteStore.WHITE -> "Light"
+            PaletteStore.DARK -> "Classic Dark"
+            else -> "OLED Black"
+        }
+        themeSubtitle?.text = "How the app looks · $toneLabel"
         paintAncOnConnect()
         val canDraw = canPopup()
         if (pendingConnectPopup) {
@@ -159,18 +277,15 @@ class SettingsActivity : Activity() {
     private fun canPopup() = Settings.canDrawOverlays(this) || BudsService.liveUpdates(this)
 
     private fun ancOnConnectLabel(value: String): String = when (value) {
-        "" -> getString(R.string.anc_connect_keep)
-        "last" -> getString(R.string.anc_connect_last)
+        "" -> "Keep earbuds' mode"
+        "last" -> "Restore last mode"
         else -> WidgetSettings.modes(this).firstOrNull { it.store == value }?.let { getString(it.name) }
-            ?: getString(R.string.anc_connect_keep)
+            ?: "Keep earbuds' mode"
     }
 
     private fun paintAncOnConnect() {
         val current = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getString(KEY_ANC_ON_CONNECT, "") ?: ""
-        ancConnectSubtitle?.text = SettingRowFactory.described(
-            getString(R.string.settings_anc_connect_sub),
-            ancOnConnectLabel(current)
-        )
+        ancConnectSubtitle?.text = ancOnConnectLabel(current)
     }
 
     private fun showAncOnConnectSheet() {

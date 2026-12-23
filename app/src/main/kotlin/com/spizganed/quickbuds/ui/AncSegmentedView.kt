@@ -563,10 +563,16 @@ class AncSegmentedView(
         val segW = (width - inset * 2) / n
         textPaint.getTextBounds("H", 0, 1, capBounds)
 
-        // Outer full-pill capsule track matching the M3 Expressive preview.
+        // Outer full-pill capsule track matching the M3 Expressive preview & toggle screenshot.
         trackPaint.color = p.background
         box.set(0f, 0f, width.toFloat(), height.toFloat())
         canvas.drawRoundRect(box, fullRad, fullRad, trackPaint)
+        strokePaint.style = Paint.Style.STROKE
+        strokePaint.strokeWidth = dp(1f)
+        strokePaint.color = Palette.withAlpha(p.outline, if (p.isLight) 0.55f else 0.7f)
+        val edge = dp(0.5f)
+        box.set(edge, edge, width - edge, height - edge)
+        canvas.drawRoundRect(box, fullRad, fullRad, strokePaint)
 
         for (i in 0 until n) {
             val fill = fillMixes[i].coerceIn(0f, 1f)
@@ -584,13 +590,15 @@ class AncSegmentedView(
                 canvas.drawRoundRect(box, segRad, segRad, pressPaint)
             }
             val tint = Palette.blend(p.textSecondary, p.text, color)
+            textPaint.typeface = if (i == selected) ThemeRes.bold(context) else ThemeRes.medium(context)
             if (icons.isEmpty()) {
-                textPaint.textSize = dp(12.5f)
+                textPaint.textSize = dp(13f)
                 textPaint.color = tint
                 canvas.drawText(labels[i], cx, height / 2f + capBounds.height() / 2f, textPaint)
             } else {
-                val iconS = dp(9f)
+                val iconS = dp(8.5f)
                 val gap = dp(5f)
+                textPaint.textSize = dp(12f)
                 val labelW = textPaint.measureText(labels[i])
                 val totalW = iconS * 2 + gap + labelW
                 val startX = cx - totalW / 2f
@@ -600,7 +608,6 @@ class AncSegmentedView(
                     setBounds(startX.toInt(), topY.toInt(), (startX + iconS * 2).toInt(), (topY + iconS * 2).toInt())
                     draw(canvas)
                 }
-                textPaint.textSize = dp(12f)
                 textPaint.color = tint
                 canvas.drawText(labels[i], startX + iconS * 2 + gap + labelW / 2f, height / 2f + capBounds.height() / 2f, textPaint)
             }

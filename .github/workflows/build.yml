@@ -26,7 +26,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Restore cached signing key
+        id: sign_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: local/keys
+          key: shobdo-release-signing-v1
+
       - name: Configure release signing
+        id: sign
         env:
           KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           PROPS: ${{ secrets.RELEASE_KEY_PROPERTIES }}
@@ -35,22 +43,39 @@ jobs:
           if [ -n "$KEYSTORE" ] && [ -n "$PROPS" ]; then
             echo "$KEYSTORE" | base64 -d > local/keys/quickbuds-release.jks
             printf '%s\n' "$PROPS" > local/keys/keystore.properties
+            echo "mode=secret" >> "$GITHUB_OUTPUT"
+          elif [ -f local/keys/quickbuds-release.jks ] && [ -f local/keys/keystore.properties ]; then
+            echo "Reusing cached signing keystore so updates install over prior releases."
+            echo "mode=cache" >> "$GITHUB_OUTPUT"
           else
-            # Fallback signing key so the APK is immediately installable on Android.
-            # Set RELEASE_KEYSTORE_B64 and RELEASE_KEY_PROPERTIES secrets for consistent upgrade signing.
+            # First-time fallback signing key (cached for future runs).
+            # Add RELEASE_KEYSTORE_B64 and RELEASE_KEY_PROPERTIES secrets for permanent signing.
             keytool -genkeypair -v \
               -keystore local/keys/quickbuds-release.jks \
               -alias shobdo \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass shobdo123 -keypass shobdo123 \
-              -dname "CN=Shobdo,O=Shobdo,C=US"
+              -dname "CN=SHOBDO by Swagata,O=SHOBDO,C=US"
             cat > local/keys/keystore.properties << 'EOF'
           storeFile=local/keys/quickbuds-release.jks
           storePassword=shobdo123
           keyAlias=shobdo
           keyPassword=shobdo123
           EOF
+            echo "mode=generated" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Signing key notice"
+              echo "A new signing key was generated and cached as \`shobdo-release-signing-v1\` so subsequent builds update in place."
+              echo "For permanent lifetime signing (GitHub caches expire after 7 days of inactivity), add repository secrets \`RELEASE_KEYSTORE_B64\` and \`RELEASE_KEY_PROPERTIES\`."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Save signing key to cache
+        if: steps.sign.outputs.mode == 'generated'
+        uses: actions/cache/save@v4
+        with:
+          path: local/keys
+          key: shobdo-release-signing-v1
 
       - name: Check locales
         run: python3 scripts/check-locales.py
@@ -75,7 +100,7 @@ jobs:
         run: |
           ver=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)
           tag="v${ver}-build.${{ github.run_number }}"
-          apk="out/Shobdo-${ver}-build.${{ github.run_number }}.apk"
+          apk="out/SHOBDO-by-Swagata-${ver}-build.${{ github.run_number }}.apk"
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -85,7 +110,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Shobdo-Android-APK
+          name: SHOBDO-by-Swagata-APK
           path: out/*.apk
           retention-days: 30
 
@@ -94,6 +119,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ steps.pkg.outputs.tag }}" "${{ steps.pkg.outputs.apk }}" \
-            --title "Shobdo ${{ steps.pkg.outputs.ver }} (build ${{ github.run_number }})" \
-            --notes "Android release APK customized for realme Buds T500 (model selector hidden, Material Design 3 Expressive + Pixel art themes, persistent notification removed while keeping background auto-reconnect, and case battery retention fix)." \
+            --title "SHOBDO by Swagata ${{ steps.pkg.outputs.ver }} (build ${{ github.run_number }})" \
+            --notes "Android release APK for realme Buds T500 Pro: Expressive capsule noise control (ANC / Off / Transparency), dark/light header toggle, persistent L/R usage tracking, background auto-reconnect without persistent notification, case battery retention fix, English-only settings, and uploaded transparent hero image." \
             --latest

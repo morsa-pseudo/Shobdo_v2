@@ -45,32 +45,30 @@
     <style name="Theme.App.OLED" parent="Theme.App.Base">
         <item name="appColorBg">#000000</item>
         <item name="appColorCard">#000000</item>
-        <item name="appColorAccent">#D71920</item>
-        <item name="appColorTextPrimary">#FFFFFF</item>
-        <item name="appColorTextSecondary">#9B9B9B</item>
-        <item name="appColorOutline">#2E2E30</item>
+        <item name="appColorAccent">#A8C7FA</item>
+        <item name="appColorTextPrimary">#F1F3F9</item>
+        <item name="appColorTextSecondary">#9AA2B1</item>
+        <item name="appColorOutline">#2A2E38</item>
     </style>
 
-    <!-- Classic Dark. Off-black so the cards have something to sit against. -->
+    <!-- Classic Dark. Calm Expressive slate matching the preview. -->
     <style name="Theme.App.Dark" parent="Theme.App.Base">
-        <item name="appColorBg">#121214</item>
-        <item name="appColorCard">#232327</item>
-        <item name="appColorAccent">#D71920</item>
-        <item name="appColorTextPrimary">#FFFFFF</item>
-        <item name="appColorTextSecondary">#A0A0A5</item>
-        <item name="appColorOutline">#34343A</item>
+        <item name="appColorBg">#111318</item>
+        <item name="appColorCard">#1B1F27</item>
+        <item name="appColorAccent">#A8C7FA</item>
+        <item name="appColorTextPrimary">#E8ECF4</item>
+        <item name="appColorTextSecondary">#9AA2B1</item>
+        <item name="appColorOutline">#303642</item>
     </style>
 
-    <!-- White (redesigned 2026-09-27). A cool grey page so the white cards stand off it, near-black
-         text, and an outline just dark enough to draw the cards' edges. Light bars, so the system
-         icons flip to dark. The light-theme derived colours (switches) are in Palette. -->
+    <!-- White / Light Expressive theme matching the preview. -->
     <style name="Theme.App.Light" parent="Theme.App.Base">
-        <item name="appColorBg">#ECECF0</item>
+        <item name="appColorBg">#F3F5FA</item>
         <item name="appColorCard">#FFFFFF</item>
-        <item name="appColorAccent">#D71920</item>
-        <item name="appColorTextPrimary">#17171A</item>
-        <item name="appColorTextSecondary">#6A6A72</item>
-        <item name="appColorOutline">#DCDCE2</item>
+        <item name="appColorAccent">#3B67B0</item>
+        <item name="appColorTextPrimary">#181C24</item>
+        <item name="appColorTextSecondary">#5E6676</item>
+        <item name="appColorOutline">#D4DAE6</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>

@@ -206,7 +206,7 @@ object PaletteStore {
         if (defaultsChecked) return
         defaultsChecked = true
         if (p.contains(KEY_ACTIVE) || p.contains(KEY_THEME_INT) || p.contains(KEY_AUTO)) return
-        p.edit().putString(KEY_ACTIVE, OLED).putBoolean(KEY_AUTO, true).putBoolean(KEY_WALLPAPER, true)
+        p.edit().putString(KEY_ACTIVE, DARK).putBoolean(KEY_AUTO, true).putBoolean(KEY_WALLPAPER, false)
             .putBoolean(ThemeRes.KEY_MATERIAL, true).apply()
     }
 

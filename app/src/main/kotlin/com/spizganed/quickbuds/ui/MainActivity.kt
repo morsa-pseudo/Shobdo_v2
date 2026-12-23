@@ -61,16 +61,22 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private lateinit var mainLayout: LinearLayout
     private lateinit var featureList: LinearLayout
 
+    private lateinit var btnThemeMode: ImageButton
     private lateinit var btnSettings: ImageButton
     private lateinit var btnDevTools: ImageButton
     private lateinit var deviceNameText: TextView
 
-    // Header connection pill.
+    // Header title + clickable status row (connect/disconnect).
+    private var headerTitle: TextView? = null
     private lateinit var connPill: LinearLayout
     private lateinit var connDot: ImageView
     private lateinit var connText: TextView
 
-    // Hero photo & persistent usage tracker card.
+    // Hero card & persistent usage tracker card.
+    private var heroCard: View? = null
+    private var heroBlob: ImageView? = null
+    private var heroWelcomePrefix: TextView? = null
+    private var heroWelcomeBrand: TextView? = null
     private var budsHeroImage: ImageView? = null
     private var usageCard: LinearLayout? = null
     private var usageLeftText: TextView? = null
@@ -149,32 +155,17 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         lastReadyShown = !reading
 
         fun apply() {
-            // Accent dot + text label when connected, grey ring + grey label when not.
+            // Status dot + label under SHOBDO header (clickable to connect / disconnect).
             val p = ThemeRes.palette(this)
-            val dotRes = if (connected && !reading) R.drawable.ic_status_dot_filled else R.drawable.ic_status_dot_empty
-            val dotColor = if (connected && !reading) p.accent else p.textSecondary
-            if (ThemeRes.glass(this) && !ThemeRes.nothing(this)) {
-                // Glass: a small state dot (mint connected, amber connecting, grey ring off); "Connect" is the lit, inviting pill.
-                val on = connected && !reading
-                val state = if (on) 0xFF5BE49B.toInt() else if (reading) 0xFFFFC857.toInt() else p.textSecondary
-                connDot.colorFilter = null
-                connDot.setImageDrawable(ThemeRes.tint(this, dotRes, state))
-                connDot.layoutParams = (connDot.layoutParams as LinearLayout.LayoutParams).apply { width = ThemeRes.dp(this@MainActivity, 12f); height = width }
-                connPill.minimumWidth = 0
-                connPill.setPadding(ThemeRes.dp(this, 16f), 0, ThemeRes.dp(this, 18f), 0)
-                connPill.background = ThemeRes.ripple(this, ThemeRes.GlassDrawable(this, ThemeRes.FULL, selected = !connected, flat = true))
-            } else if (ThemeRes.nothing(this)) {
-                connDot.colorFilter = null
-                connDot.setImageDrawable(ThemeRes.tint(this, dotRes, dotColor))
-            } else {
-                connDot.setImageResource(dotRes)
-                connDot.setColorFilter(dotColor)
-            }
-            // The word is the ACTION (the pill is a button); the dot and colour carry the state.
-            connText.setText(if (reading) R.string.conn_connecting else if (connected) R.string.conn_action_disconnect else R.string.conn_action_connect)
-            connText.setTextColor(if (connected && !reading) p.text else p.textSecondary)
-            connPill.contentDescription = getString(if (reading) R.string.conn_connecting else if (connected) R.string.conn_on else R.string.conn_off) +
-                ". " + connText.text
+            val isOn = connected && !reading
+            val dotRes = if (isOn) R.drawable.ic_status_dot_filled else R.drawable.ic_status_dot_empty
+            val dotColor = if (isOn) p.accent else if (reading) 0xFFFFC857.toInt() else p.textSecondary
+            connDot.colorFilter = null
+            connDot.setImageDrawable(ThemeRes.tint(this, dotRes, dotColor))
+            connText.setText(if (reading) R.string.conn_connecting else if (connected) R.string.conn_on else R.string.conn_off)
+            connText.setTextColor(p.textSecondary)
+            val action = getString(if (connected) R.string.conn_action_disconnect else R.string.conn_action_connect)
+            connPill.contentDescription = "${connText.text}. $action"
         }
 
         // First render: no animation. Opening the screen should not play a transition
@@ -238,7 +229,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         val alpha = if (connected) 1f else DISABLED_ALPHA
         for (i in 0 until tiles.childCount) {
             val tile = tiles.getChildAt(i)
-            if (tile === batteryCard || tile === budsHeroImage || tile === usageCard) continue
+            if (tile === batteryCard || tile === heroCard || tile === usageCard) continue
             setEnabledDeep(tile, connected)
             if (first || animatorScale() == 0f) tile.alpha = alpha
             else tile.animate().alpha(alpha).setDuration(CARD_ANIM_MS).start()
@@ -345,6 +336,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             setOnClickListener { startActivity(Intent(this@MainActivity, ModelActivity::class.java)) }
         }
         showModelName()
+        btnThemeMode = findViewById<ImageButton>(R.id.btnThemeMode)
         btnSettings = findViewById<ImageButton>(R.id.btnSettings)
         btnDevTools = findViewById<ImageButton>(R.id.btnDevTools)
 
@@ -353,14 +345,17 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         buildAnc()
 
         tiles = findViewById<LinearLayout>(R.id.tiles)
+        headerTitle = findViewById(R.id.headerTitle)
+        heroCard = findViewById(R.id.heroCard)
+        heroBlob = findViewById(R.id.heroBlob)
+        heroWelcomePrefix = findViewById(R.id.heroWelcomePrefix)
+        heroWelcomeBrand = findViewById(R.id.heroWelcomeBrand)
         budsHeroImage = findViewById(R.id.budsHeroImage)
         batteryCard = findViewById<LinearLayout>(R.id.batteryCard)
         ancRow = findViewById<LinearLayout>(R.id.ancRow)
         buildUsageCard()
 
         connPill = findViewById<LinearLayout>(R.id.connPill)
-        // No ripple: the pill sinks a little under the finger and springs back, like a real button.
-        ThemeRes.sinkOnPress(connPill)
         connDot = findViewById<ImageView>(R.id.connDot)
         connText = findViewById<TextView>(R.id.connText)
 
@@ -380,6 +375,13 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         applyThemeTints()
         buildFeatureRows()
 
+        btnThemeMode.setOnClickListener {
+            val isLight = ThemeRes.palette(this).isLight
+            val target = if (isLight) PaletteStore.autoDark(this) else PaletteStore.WHITE
+            if (PaletteStore.auto(this)) PaletteStore.setAuto(this, false)
+            PaletteStore.setActive(this, target)
+            ThemeRes.recreateFaded(this)
+        }
         btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         btnDevTools.setOnClickListener {
             startActivity(Intent(this, DevToolsActivity::class.java))
@@ -714,18 +716,39 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             scroll.setPadding(0, 0, 0, ThemeRes.dp(this, 20f) + bars.bottom)
             insets
         }
-        connPill.background = ThemeRes.ripple(this, ThemeRes.iconButton(this, ThemeRes.FULL))
+        val p = ThemeRes.palette(this)
+        val nothing = ThemeRes.nothing(this)
+        connPill.background = ThemeRes.ripple(this)
+        btnThemeMode.background = ThemeRes.ripple(this, ThemeRes.iconButton(this))
         btnDevTools.background = ThemeRes.ripple(this, ThemeRes.iconButton(this))
         btnSettings.background = ThemeRes.ripple(this, ThemeRes.iconButton(this))
+        heroCard?.apply {
+            background = ThemeRes.card(this@MainActivity, 28f)
+            clipToOutline = true
+        }
+        heroBlob?.apply {
+            visibility = if (nothing) View.GONE else View.VISIBLE
+            setImageDrawable(ThemeRes.tint(
+                this@MainActivity,
+                R.drawable.ic_hero_blob,
+                androidx.core.graphics.ColorUtils.setAlphaComponent(p.accent, if (p.isLight) 42 else 46)
+            ))
+        }
         batteryCard.background = ThemeRes.card(this, 28f)
         usageCard?.background = ThemeRes.card(this, 28f)
         featureList.background = ThemeRes.group(this)
         featureList.clipToOutline = true
         SettingRowFactory.noiseCard(ancRow)
-        connText.typeface = ThemeRes.medium(this)
+        headerTitle?.typeface = ThemeRes.bold(this)
+        heroWelcomePrefix?.typeface = ThemeRes.regular(this)
+        heroWelcomeBrand?.typeface = ThemeRes.bold(this)
+        connText.typeface = ThemeRes.regular(this)
         deviceNameText.typeface = ThemeRes.medium(this)
         // Expressive: header icons in on-surface-variant.
         val headerIcon = ThemeRes.color(this, if (ThemeRes.material(this)) R.attr.appColorTextSecondary else R.attr.appColorAccent)
+        val isLight = ThemeRes.palette(this).isLight
+        btnThemeMode.setImageDrawable(ThemeRes.tint(this, if (isLight) R.drawable.ic_sun else R.drawable.ic_moon, headerIcon))
+        btnThemeMode.contentDescription = if (isLight) "Switch to dark theme" else "Switch to light theme"
         btnDevTools.setImageDrawable(ThemeRes.tint(this, R.drawable.ic_dev_tools, headerIcon))
         btnSettings.setImageDrawable(ThemeRes.tint(this, R.drawable.ic_settings_cog, headerIcon))
     }
@@ -941,6 +964,15 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             removeAllViews()
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
+                if (ThemeRes.material(this@MainActivity)) {
+                    addView(TextView(this@MainActivity).apply {
+                        text = "Noise control"
+                        textSize = 14f
+                        typeface = ThemeRes.medium(this@MainActivity)
+                        setTextColor(ThemeRes.palette(this@MainActivity).text)
+                        setPadding(ThemeRes.dp(this@MainActivity, 6f), 0, 0, ThemeRes.dp(this@MainActivity, 10f))
+                    })
+                }
                 addView(ancView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
                 addView(levelView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                     .apply { topMargin = ThemeRes.dp(this@MainActivity, 8f) })
@@ -1161,7 +1193,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         (wind as RequestSwitch).onRequest = { wantOn -> requestWind(wantOn) }
         addRow("wind",
             SettingRowFactory.build(
-                this, R.drawable.ic_anc, R.string.row_wind_noise_title, R.string.row_wind_noise_sub, wind
+                this, R.drawable.ic_wind, R.string.row_wind_noise_title, R.string.row_wind_noise_sub, wind
             ) { wind.performClick() }.also { windSubtitle = it.findViewWithTag(SettingRowFactory.SUBTITLE_TAG) }
         )
 
@@ -1174,7 +1206,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         }
         addRow("game", 
             SettingRowFactory.build(
-                this, R.drawable.ic_bolt, R.string.row_game_title, R.string.row_game_sub, game
+                this, R.drawable.ic_gamepad, R.string.row_game_title, R.string.row_game_sub, game
             ) { game.performClick() }.also { gameSubtitle = it.findViewWithTag(SettingRowFactory.SUBTITLE_TAG) }
         )
 
@@ -1614,10 +1646,10 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     companion object {
-        /** Noise-control segments, left to right: the tap name onAncCircleTapped() takes, label, icon. */
+        /** Noise-control segments, left to right: ANC, Off (middle), Adaptive (if supported), Transparency. */
         val ANC_SEGMENTS = listOf(
-            Triple("Off", R.string.anc_seg_off, R.drawable.ic_noise_off),
             Triple("ANC", R.string.anc_seg_anc, R.drawable.ic_mode_anc_medium),
+            Triple("Off", R.string.anc_seg_off, R.drawable.ic_noise_off),
             Triple("Adaptive", R.string.anc_seg_adapt, R.drawable.ic_adaptive),
             Triple("Transparency", R.string.anc_seg_trans, R.drawable.ic_transparency)
         )

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Organic wavy backdrop positioned behind the hero earbuds image, tinted at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="216dp"
+    android:viewportWidth="200"
+    android:viewportHeight="216">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M62,0 H200 V216 H68 C58,200 66,184 52,168 C34,148 12,138 14,112 C16,86 40,76 48,54 C56,34 48,14 62,0 Z" />
+</vector>

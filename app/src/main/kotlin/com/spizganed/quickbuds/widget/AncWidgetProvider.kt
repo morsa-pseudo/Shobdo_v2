@@ -1177,17 +1177,17 @@ open class QuickBudsWidget(private val kind: Kind) : AppWidgetProvider() {
         }
 
         /**
-         * Nothing: clears the dot-matrix cells ([cell] px) of the case glyph drawn in [g] that hold its details, so they
-         * always show: the LED (a 9-unit hole at 247.6, 316.5 of 496 x 400) empties one dot, the lid cut (y 137 to
-         * 152.6) one row. Both are under a cell tall and fell between cell centres at some sizes.
+         * Nothing: clears the dot-matrix cells ([cell] px) of the T500 Pro case glyph drawn in [g] that hold its details:
+         * the horizontal LED bar (x 194..302, y 314..342 of 496 x 400) and the lid hinge gap (y 144..168).
          */
         private fun clearLed(c: Canvas, g: android.graphics.Rect, cell: Float) {
             val clear = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) }
             fun cellOf(v: Float) = Math.floor(v / cell.toDouble()).toFloat() * cell
-            val x = cellOf(g.left + 247.6f / 496 * g.width())
-            val y = cellOf(g.top + 316.5f / 400 * g.height())
-            c.drawRect(x, y, x + cell, y + cell, clear)
-            val lid = cellOf(g.top + 144.8f / 400 * g.height())
+            val x1 = cellOf(g.left + 194f / 496 * g.width())
+            val x2 = cellOf(g.left + 302f / 496 * g.width()) + cell
+            val y = cellOf(g.top + 328f / 400 * g.height())
+            c.drawRect(x1, y, x2, y + cell, clear)
+            val lid = cellOf(g.top + 156f / 400 * g.height())
             c.drawRect(g.left.toFloat(), lid, g.right.toFloat(), lid + cell, clear)
         }
 

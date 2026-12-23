@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">QuickBuds</string>
+    <string name="app_name" translatable="false">SHOBDO by Swagata</string>
 
     <!-- Device title shown before the buds report their name. -->
-    <string name="default_device_name" translatable="false">OnePlus Buds 4</string>
+    <string name="default_device_name" translatable="false">realme Buds T500 Pro</string>
 
     <!-- Widget picker label. Without a label on the provider receiver some launchers
          show a blank or unnamed entry, or fail the entry outright. -->
-    <string name="widget_name" translatable="false">QuickBuds</string>
+    <string name="widget_name" translatable="false">SHOBDO by Swagata</string>
 
     <!-- Main screen header actions (icon buttons) -->
     <string name="action_dev_tools">Dev tools</string>
@@ -697,8 +697,8 @@
     <string name="about_privacy_title">Privacy</string>
     <string name="about_privacy_body">Once a day QuickBuds sends its platform, its version number (for example \"Android 5.2.1\") and a random install ID to count active users. The ID ties to no device, account or address, and the app sends no earbud data. Reports carry the same ID and are sent only when you send them.</string>
     <string name="about_privacy_reset">Reset install ID</string>
-    <string name="welcome_title">Welcome to QuickBuds</string>
-    <string name="welcome_body">A few steps set QuickBuds up. You can change every choice later in Settings.</string>
+    <string name="welcome_title">Welcome to SHOBDO by Swagata</string>
+    <string name="welcome_body"></string>
     <string name="welcome_done">Done</string>
     <string name="setup_perm_title">Permissions</string>
     <string name="setup_perm_body">QuickBuds needs Bluetooth to talk to your earbuds. Android requires a notification for the background service, so please allow Notifications too.</string>

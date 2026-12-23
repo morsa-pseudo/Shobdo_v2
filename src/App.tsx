@@ -1,28 +1,42 @@
 import { useState } from 'react';
 import budsHeroImg from './assets/images/buds_hero_t500.png';
 import {
+  AlertTriangle,
   ArrowLeft,
-  BellOff,
+  Battery,
+  Bell,
+  CheckCircle2,
   ChevronRight,
+  Download,
   Ear,
+  FlaskConical,
   Gamepad2,
   Headphones,
+  Info,
+  LayoutGrid,
+  MessageSquare,
+  Moon,
   Palette,
   PhoneCall,
   Radio,
   Search,
   Settings,
+  Shield,
   SlidersHorizontal,
+  Smartphone,
   Sparkles,
+  Sun,
+  Vibrate,
   Volume2,
   Wind,
+  Wrench,
 } from 'lucide-react';
 
 type ThemeStyle = 'expressive' | 'pixel';
 type SurfaceTone = 'oled' | 'dark' | 'light';
 type AncMode = 'anc' | 'off' | 'trans';
 type AncDepth = 'Smart' | 'High' | 'Medium' | 'Low';
-type Screen = 'home' | 'theme' | 'eq' | 'tray';
+type Screen = 'home' | 'settings' | 'theme' | 'eq';
 type EqPreset = 'Balanced' | 'Bass' | 'Clear' | 'Warm';
 
 const EQ_CURVES: Record<EqPreset, number[]> = {
@@ -109,14 +123,18 @@ function BatteryRing({
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
           {kind === 'case' ? (
-            <div
-              className={`w-10 h-7.5 rounded-lg border-2 flex items-start justify-center pt-1 ${
-                pixel ? 'border-dashed' : ''
-              }`}
-              style={{ borderColor: text }}
+            <svg
+              viewBox="0 0 496 400"
+              className="w-11 h-9"
+              fill={text}
+              aria-hidden="true"
             >
-              <span className="w-4 h-0.5 rounded-full" style={{ backgroundColor: textSecondary }} />
-            </div>
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M80 18H416C440 18 460 38 460 62V144H36V62C36 38 56 18 80 18ZM98 46C140 46 178 48 212 72C236 88 260 88 284 72C318 48 356 46 398 46C414 46 426 58 426 74V124H70V74C70 58 82 46 98 46ZM40 168H456C470 168 480 178 480 192V308C480 356 448 384 404 384H92C48 384 16 356 16 308V192C16 178 26 168 40 168ZM208 314H288C295.7 314 302 320.3 302 328C302 335.7 295.7 342 288 342H208C200.3 342 194 335.7 194 328C194 320.3 200.3 314 208 314Z"
+              />
+            </svg>
           ) : (
             <Headphones
               className={`w-8 h-8 ${kind === 'left' ? '-scale-x-100' : ''}`}
@@ -232,47 +250,66 @@ export default function App() {
     setUsageOpen(false);
   };
 
+  const [haptics, setHaptics] = useState(true);
+  const [ancPickFirst, setAncPickFirst] = useState(false);
+  const [clearBattery, setClearBattery] = useState(false);
+  const [connectPopup, setConnectPopup] = useState(false);
+  const [devToolsBtn, setDevToolsBtn] = useState(false);
+  const [customAccent, setCustomAccent] = useState<string | null>(null);
   const pixel = style === 'pixel';
+
+  const DARK_SWATCHES = [
+    '#A8C7FA', '#6FA8FF', '#9AA8FF', '#C5B0FF', '#E5A9F5', '#FFAEC0',
+    '#FF6B74', '#FFB49A', '#FFD180', '#8CE2B5', '#7BD8E0', '#C4C7CE',
+  ];
+  const LIGHT_SWATCHES = [
+    '#3B67B0', '#1D62D4', '#4C5FD5', '#7048E8', '#9C36B5', '#C2255C',
+    '#D93848', '#D9480F', '#C27803', '#0F8A5F', '#0C8599', '#495057',
+  ];
+  const swatches = tone === 'light' ? LIGHT_SWATCHES : DARK_SWATCHES;
 
   const tokens = (() => {
     if (tone === 'light') {
+      const accent = customAccent && LIGHT_SWATCHES.includes(customAccent) ? customAccent : '#3B67B0';
       return {
-        bg: '#F4F5FB',
-        card: '#E7EAF6',
-        tonal: '#D0DCFA',
-        accent: '#2F5BCE',
+        bg: '#F3F5FA',
+        card: '#FFFFFF',
+        tonal: `${accent}2E`,
+        accent,
         onAccent: '#FFFFFF',
-        text: '#141722',
-        textSecondary: '#545B70',
-        track: '#C8CEDE',
-        outline: '#BFC6DA',
+        text: '#181C24',
+        textSecondary: '#5E6676',
+        track: '#CFD6E4',
+        outline: '#D4DAE6',
         thumbOff: '#FFFFFF',
       };
     }
     if (tone === 'oled') {
+      const accent = customAccent && DARK_SWATCHES.includes(customAccent) ? customAccent : '#A8C7FA';
       return {
         bg: '#000000',
         card: '#191C22',
-        tonal: '#28354D',
-        accent: '#A8C7FA',
+        tonal: `${accent}3D`,
+        accent,
         onAccent: '#0B1D3B',
-        text: '#F2F4FA',
-        textSecondary: '#A8AFC2',
+        text: '#F1F3F9',
+        textSecondary: '#9AA2B1',
         track: '#353945',
-        outline: '#2E323C',
+        outline: '#2A2E38',
         thumbOff: '#DCE1EE',
       };
     }
+    const accent = customAccent && DARK_SWATCHES.includes(customAccent) ? customAccent : '#A8C7FA';
     return {
       bg: '#111318',
-      card: '#1E222B',
-      tonal: '#2B3A54',
-      accent: '#A8C7FA',
+      card: '#1B1F27',
+      tonal: `${accent}3D`,
+      accent,
       onAccent: '#0B1D3B',
-      text: '#E6E9F2',
-      textSecondary: '#A7B0C4',
+      text: '#E8ECF4',
+      textSecondary: '#9AA2B1',
       track: '#383E4C',
-      outline: '#323846',
+      outline: '#303642',
       thumbOff: '#D7DCE8',
     };
   })();
@@ -299,31 +336,32 @@ export default function App() {
     >
       {/* Full-screen Samsung Galaxy S25 Ultra layout (412dp logical width, edge-to-edge on device) */}
       <div className="w-full max-w-[432px] min-h-dvh flex flex-col px-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
-        {/* Header — top-left btnModel intentionally hidden for realme Buds T500 */}
-        <header className="h-14 flex items-center justify-between gap-3 shrink-0">
+        {/* Header — top-left SHOBDO title + live status dot, circular actions on right */}
+        <header className="min-h-14 flex items-center justify-between gap-3 shrink-0 py-1">
           {screen === 'home' ? (
-            <button
-              type="button"
-              onClick={() => setConnected((c) => !c)}
-              className={`h-11 px-4 flex items-center gap-2.5 rounded-full text-sm font-medium transition-colors cursor-pointer ${
-                pixel ? 'border border-dashed' : ''
-              }`}
-              style={{
-                backgroundColor: pixel ? 'transparent' : tokens.card,
-                borderColor: pixel ? (connected ? tokens.accent : tokens.outline) : undefined,
-                color: connected ? tokens.text : tokens.textSecondary,
-              }}
-            >
-              <span
-                className="w-2.5 h-2.5 rounded-full transition-colors"
-                style={{ backgroundColor: connected ? '#34D399' : tokens.textSecondary }}
-              />
-              {connected ? 'Connected' : 'Disconnected'}
-            </button>
+            <div className="min-w-0">
+              <div className="text-[26px] font-bold tracking-tight leading-none">
+                SHOBDO
+              </div>
+              <button
+                type="button"
+                onClick={() => setConnected((c) => !c)}
+                className="flex items-center gap-1.5 mt-1.5 cursor-pointer"
+                title={connected ? 'Tap to disconnect' : 'Tap to connect'}
+              >
+                <span
+                  className="w-2 h-2 rounded-full transition-colors shrink-0"
+                  style={{ backgroundColor: connected ? tokens.accent : tokens.textSecondary }}
+                />
+                <span className="text-[13px] leading-none" style={{ color: tokens.textSecondary }}>
+                  {connected ? 'Connected' : 'Disconnected'}
+                </span>
+              </button>
+            </div>
           ) : (
             <button
               type="button"
-              onClick={() => setScreen('home')}
+              onClick={() => setScreen(screen === 'theme' ? 'settings' : 'home')}
               className={`h-11 px-3.5 flex items-center gap-2 rounded-full text-sm font-medium cursor-pointer ${
                 pixel ? 'border border-dashed' : ''
               }`}
@@ -334,45 +372,49 @@ export default function App() {
               }}
             >
               <ArrowLeft className="w-4 h-4" />
-              {screen === 'theme' ? 'Theme' : screen === 'eq' ? 'Equalizer' : 'Notifications'}
+              {screen === 'settings'
+                ? 'Settings'
+                : screen === 'theme'
+                  ? 'Themes, colors & styles'
+                  : 'Equalizer'}
             </button>
           )}
 
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setScreen(screen === 'tray' ? 'home' : 'tray')}
-              aria-label="Notification tray"
+              onClick={() => setTone(tone === 'light' ? 'dark' : 'light')}
+              aria-label={tone === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
               className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-transform active:scale-95 ${
                 pixel ? 'border border-dashed' : ''
               }`}
               style={{
-                backgroundColor: pixel
-                  ? 'transparent'
-                  : screen === 'tray'
-                    ? tokens.tonal
-                    : tokens.card,
+                backgroundColor: pixel ? 'transparent' : tokens.card,
                 borderColor: pixel ? tokens.outline : undefined,
-                color: screen === 'tray' ? tokens.accent : tokens.textSecondary,
+                color: tokens.textSecondary,
               }}
             >
-              <BellOff className="w-[18px] h-[18px]" />
+              {tone === 'light' ? (
+                <Sun className="w-[18px] h-[18px]" />
+              ) : (
+                <Moon className="w-[18px] h-[18px]" />
+              )}
             </button>
             <button
               type="button"
-              onClick={() => setScreen(screen === 'theme' ? 'home' : 'theme')}
-              aria-label="Theme settings"
+              onClick={() => setScreen(screen === 'settings' || screen === 'theme' ? 'home' : 'settings')}
+              aria-label="Settings"
               className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-transform active:scale-95 ${
                 pixel ? 'border border-dashed' : ''
               }`}
               style={{
                 backgroundColor: pixel
                   ? 'transparent'
-                  : screen === 'theme'
+                  : screen === 'settings' || screen === 'theme'
                     ? tokens.tonal
                     : tokens.card,
                 borderColor: pixel ? tokens.outline : undefined,
-                color: screen === 'theme' ? tokens.accent : tokens.textSecondary,
+                color: screen === 'settings' || screen === 'theme' ? tokens.accent : tokens.textSecondary,
               }}
             >
               <Settings className="w-[18px] h-[18px]" />
@@ -384,14 +426,49 @@ export default function App() {
         <main className="flex-1 flex flex-col gap-3.5 pt-2">
           {screen === 'home' && (
             <>
-              {/* realme Buds T500 Pro hero image */}
-              <div className="flex items-center justify-center pt-1 pb-2">
-                <img
-                  src={budsHeroImg}
-                  alt="realme Buds T500 Pro"
-                  className="h-[172px] w-auto object-contain select-none pointer-events-none drop-shadow-[0_12px_28px_rgba(92,120,210,0.22)]"
-                />
-              </div>
+              {/* Opening hero card inspired by qcy-qt43-v2Morsa */}
+              <section
+                className={`relative overflow-hidden min-h-[196px] flex items-center transition-colors duration-300 ${
+                  pixel ? 'rounded-[20px] border border-dashed' : 'rounded-[28px]'
+                }`}
+                style={{
+                  backgroundColor: pixel ? 'transparent' : tokens.card,
+                  borderColor: pixel ? tokens.outline : undefined,
+                }}
+              >
+                {/* Organic wavy backdrop behind the T500 Pro hero image */}
+                {!pixel && (
+                  <svg
+                    viewBox="0 0 200 216"
+                    preserveAspectRatio="none"
+                    className="absolute right-0 top-0 h-full w-[52%] pointer-events-none select-none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M62,0 H200 V216 H68 C58,200 66,184 52,168 C34,148 12,138 14,112 C16,86 40,76 48,54 C56,34 48,14 62,0 Z"
+                      fill={tokens.accent}
+                      fillOpacity={tone === 'light' ? 0.16 : 0.2}
+                    />
+                  </svg>
+                )}
+
+                <div className="relative z-10 flex-1 min-w-0 pl-4 pr-2 py-5 flex flex-col items-center justify-center text-center">
+                  <div className="leading-tight">
+                    <span className="block text-[16px] font-normal text-left">Welcome to</span>
+                    <span className="block text-[21px] font-bold tracking-tight mt-1">
+                      SHOBDO by Swagata
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative z-10 w-[160px] shrink-0 flex items-center justify-center pr-2 py-3">
+                  <img
+                    src={budsHeroImg}
+                    alt="realme Buds T500 Pro"
+                    className="h-[158px] w-auto object-contain select-none pointer-events-none drop-shadow-[0_12px_22px_rgba(0,0,0,0.34)]"
+                  />
+                </div>
+              </section>
 
               {/* Battery card */}
               <section
@@ -499,7 +576,7 @@ export default function App() {
                     [
                       ['anc', 'ANC'],
                       ['off', 'Off'],
-                      ['trans', 'Ambient'],
+                      ['trans', 'Transparency'],
                     ] as const
                   ).map(([id, label]) => {
                     const active = ancMode === id;
@@ -741,6 +818,377 @@ export default function App() {
             </>
           )}
 
+          {screen === 'settings' && (
+            <div className="flex flex-col gap-5 pb-4">
+              {/* Expressive / Pixel art pill toggle at top of Settings */}
+              <div
+                className={`grid grid-cols-2 gap-1.5 p-1 rounded-full border ${
+                  pixel ? 'border-dashed' : 'border-solid'
+                }`}
+                style={{
+                  backgroundColor: pixel ? 'transparent' : tokens.bg,
+                  borderColor: pixel ? tokens.outline : `${tokens.outline}B3`,
+                }}
+              >
+                {(
+                  [
+                    ['expressive', 'Expressive'],
+                    ['pixel', 'Pixel art'],
+                  ] as const
+                ).map(([id, label]) => {
+                  const active = style === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setStyle(id)}
+                      className={`py-2.5 rounded-full text-sm transition-all cursor-pointer ${
+                        active ? 'font-bold' : 'font-medium'
+                      } ${pixel && active ? 'border border-dashed' : ''}`}
+                      style={{
+                        backgroundColor: active
+                          ? pixel
+                            ? 'transparent'
+                            : tokens.tonal
+                          : 'transparent',
+                        borderColor: active && pixel ? tokens.accent : undefined,
+                        color: active ? (pixel ? tokens.accent : tokens.text) : tokens.textSecondary,
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Appearance */}
+              <section>
+                <h2
+                  className="text-xs font-semibold uppercase tracking-wider px-2 mb-2"
+                  style={{ color: tokens.accent }}
+                >
+                  Appearance
+                </h2>
+                <div className={`flex flex-col ${pixel ? 'gap-2' : 'gap-[3px]'}`}>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('theme')}
+                    className={`${listRowClass} w-full px-4 py-3.5 flex items-center justify-between text-left cursor-pointer`}
+                    style={{
+                      backgroundColor: pixel ? 'transparent' : tokens.card,
+                      borderColor: pixel ? tokens.outline : undefined,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <Palette className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">Themes, colors &amp; styles</div>
+                        <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                          How the app looks · {tone === 'oled' ? 'OLED Black' : tone === 'dark' ? 'Classic Dark' : 'Light'}
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 shrink-0" style={{ color: tokens.accent }} />
+                  </button>
+                  <div
+                    className={`${listRowClass} px-4 py-3.5 flex items-center justify-between`}
+                    style={{
+                      backgroundColor: pixel ? 'transparent' : tokens.card,
+                      borderColor: pixel ? tokens.outline : undefined,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <LayoutGrid className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">Home layout</div>
+                        <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                          Order and hide home rows
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 shrink-0" style={{ color: tokens.accent }} />
+                  </div>
+                  <div
+                    className={`${listRowClass} px-4 py-3.5 flex items-center justify-between gap-3`}
+                    style={{
+                      backgroundColor: pixel ? 'transparent' : tokens.card,
+                      borderColor: pixel ? tokens.outline : undefined,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <Vibrate className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">Haptics</div>
+                        <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                          Subtle feedback on taps
+                        </div>
+                      </div>
+                    </div>
+                    <Toggle
+                      checked={haptics}
+                      onChange={setHaptics}
+                      pixel={pixel}
+                      accent={tokens.accent}
+                      track={tokens.track}
+                      onAccent={tokens.onAccent}
+                      thumbOff={tokens.thumbOff}
+                      label="Haptics"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* Behavior */}
+              <section>
+                <h2
+                  className="text-xs font-semibold uppercase tracking-wider px-2 mb-2"
+                  style={{ color: tokens.accent }}
+                >
+                  Behavior
+                </h2>
+                <div className={`flex flex-col ${pixel ? 'gap-2' : 'gap-[3px]'}`}>
+                  <div
+                    className={`${listRowClass} px-4 py-3.5 flex items-center justify-between gap-3`}
+                    style={{
+                      backgroundColor: pixel ? 'transparent' : tokens.card,
+                      borderColor: pixel ? tokens.outline : undefined,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <SlidersHorizontal className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">Pick ANC strength first</div>
+                        <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                          Wait for strength choice on tap
+                        </div>
+                      </div>
+                    </div>
+                    <Toggle
+                      checked={ancPickFirst}
+                      onChange={setAncPickFirst}
+                      pixel={pixel}
+                      accent={tokens.accent}
+                      track={tokens.track}
+                      onAccent={tokens.onAccent}
+                      thumbOff={tokens.thumbOff}
+                      label="Pick ANC strength first"
+                    />
+                  </div>
+                  <div
+                    className={`${listRowClass} px-4 py-3.5 flex items-center justify-between`}
+                    style={{
+                      backgroundColor: pixel ? 'transparent' : tokens.card,
+                      borderColor: pixel ? tokens.outline : undefined,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <Headphones className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">Noise mode on connect</div>
+                        <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                          Keep earbuds&apos; mode
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 shrink-0" style={{ color: tokens.accent }} />
+                  </div>
+                  <div
+                    className={`${listRowClass} px-4 py-3.5 flex items-center justify-between gap-3`}
+                    style={{
+                      backgroundColor: pixel ? 'transparent' : tokens.card,
+                      borderColor: pixel ? tokens.outline : undefined,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <Battery className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">Clear battery on disconnect</div>
+                        <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                          Hide last levels after leaving case
+                        </div>
+                      </div>
+                    </div>
+                    <Toggle
+                      checked={clearBattery}
+                      onChange={setClearBattery}
+                      pixel={pixel}
+                      accent={tokens.accent}
+                      track={tokens.track}
+                      onAccent={tokens.onAccent}
+                      thumbOff={tokens.thumbOff}
+                      label="Clear battery on disconnect"
+                    />
+                  </div>
+                  <div
+                    className={`${listRowClass} px-4 py-3.5 flex items-center justify-between gap-3`}
+                    style={{
+                      backgroundColor: pixel ? 'transparent' : tokens.card,
+                      borderColor: pixel ? tokens.outline : undefined,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <Smartphone className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">Connect popup</div>
+                        <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                          Show card when buds connect
+                        </div>
+                      </div>
+                    </div>
+                    <Toggle
+                      checked={connectPopup}
+                      onChange={setConnectPopup}
+                      pixel={pixel}
+                      accent={tokens.accent}
+                      track={tokens.track}
+                      onAccent={tokens.onAccent}
+                      thumbOff={tokens.thumbOff}
+                      label="Connect popup"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* Notifications & widgets */}
+              <section>
+                <h2
+                  className="text-xs font-semibold uppercase tracking-wider px-2 mb-2"
+                  style={{ color: tokens.accent }}
+                >
+                  Notifications &amp; widgets
+                </h2>
+                <div className={`flex flex-col ${pixel ? 'gap-2' : 'gap-[3px]'}`}>
+                  {[
+                    { icon: Bell, title: 'Notifications', sub: 'Service, battery and chip rows' },
+                    { icon: LayoutGrid, title: 'Widgets', sub: 'Home widgets and quick tile' },
+                  ].map(({ icon: Icon, title, sub }) => (
+                    <div
+                      key={title}
+                      className={`${listRowClass} px-4 py-3.5 flex items-center justify-between`}
+                      style={{
+                        backgroundColor: pixel ? 'transparent' : tokens.card,
+                        borderColor: pixel ? tokens.outline : undefined,
+                      }}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <Icon className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium truncate">{title}</div>
+                          <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                            {sub}
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 shrink-0" style={{ color: tokens.accent }} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Help */}
+              <section>
+                <h2
+                  className="text-xs font-semibold uppercase tracking-wider px-2 mb-2"
+                  style={{ color: tokens.accent }}
+                >
+                  Help
+                </h2>
+                <div className={`flex flex-col ${pixel ? 'gap-2' : 'gap-[3px]'}`}>
+                  {[
+                    { icon: CheckCircle2, title: 'Setup guide', sub: 'Run the first-launch guide again' },
+                    { icon: AlertTriangle, title: 'Known issues', sub: 'Model notes and workarounds' },
+                    { icon: FlaskConical, title: 'Test your model', sub: 'Verify commands on your buds' },
+                    { icon: MessageSquare, title: 'Report a problem', sub: 'Send diagnostics and notes' },
+                  ].map(({ icon: Icon, title, sub }) => (
+                    <div
+                      key={title}
+                      className={`${listRowClass} px-4 py-3.5 flex items-center justify-between`}
+                      style={{
+                        backgroundColor: pixel ? 'transparent' : tokens.card,
+                        borderColor: pixel ? tokens.outline : undefined,
+                      }}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <Icon className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium truncate">{title}</div>
+                          <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                            {sub}
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 shrink-0" style={{ color: tokens.accent }} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* App */}
+              <section>
+                <h2
+                  className="text-xs font-semibold uppercase tracking-wider px-2 mb-2"
+                  style={{ color: tokens.accent }}
+                >
+                  App
+                </h2>
+                <div className={`flex flex-col ${pixel ? 'gap-2' : 'gap-[3px]'}`}>
+                  {[
+                    { icon: Download, title: 'App update', sub: 'Check for new versions · 6.6.5' },
+                    { icon: Info, title: 'About', sub: 'SHOBDO by Swagata' },
+                    { icon: Shield, title: 'Privacy', sub: 'What the app stores and sends' },
+                  ].map(({ icon: Icon, title, sub }) => (
+                    <div
+                      key={title}
+                      className={`${listRowClass} px-4 py-3.5 flex items-center justify-between`}
+                      style={{
+                        backgroundColor: pixel ? 'transparent' : tokens.card,
+                        borderColor: pixel ? tokens.outline : undefined,
+                      }}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <Icon className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium truncate">{title}</div>
+                          <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                            {sub}
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 shrink-0" style={{ color: tokens.accent }} />
+                    </div>
+                  ))}
+                  <div
+                    className={`${listRowClass} px-4 py-3.5 flex items-center justify-between gap-3`}
+                    style={{
+                      backgroundColor: pixel ? 'transparent' : tokens.card,
+                      borderColor: pixel ? tokens.outline : undefined,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <Wrench className="w-5 h-5 shrink-0" style={{ color: tokens.textSecondary }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">Dev tools button</div>
+                        <div className="text-xs truncate" style={{ color: tokens.textSecondary }}>
+                          Show packet tools in header
+                        </div>
+                      </div>
+                    </div>
+                    <Toggle
+                      checked={devToolsBtn}
+                      onChange={setDevToolsBtn}
+                      pixel={pixel}
+                      accent={tokens.accent}
+                      track={tokens.track}
+                      onAccent={tokens.onAccent}
+                      thumbOff={tokens.thumbOff}
+                      label="Dev tools button"
+                    />
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
+
           {screen === 'theme' && (
             <div className="flex flex-col gap-4">
               <section
@@ -849,6 +1297,33 @@ export default function App() {
                   })}
                 </div>
               </section>
+              <section
+                className={`${cardClass} p-5`}
+                style={{
+                  backgroundColor: pixel ? 'transparent' : tokens.card,
+                  borderColor: pixel ? tokens.outline : undefined,
+                }}
+              >
+                <h3 className="text-sm font-semibold mb-3">Accent color</h3>
+                <div className="grid grid-cols-6 gap-3">
+                  {swatches.map((color) => {
+                    const active = tokens.accent.toLowerCase() === color.toLowerCase();
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => setCustomAccent(color)}
+                        aria-label={`Select accent color ${color}`}
+                        className="w-9 h-9 mx-auto rounded-full cursor-pointer transition-transform active:scale-90"
+                        style={{
+                          backgroundColor: color,
+                          boxShadow: active ? `0 0 0 3px ${tokens.card}, 0 0 0 5px ${tokens.text}` : undefined,
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
             </div>
           )}
 
@@ -926,29 +1401,6 @@ export default function App() {
             </section>
           )}
 
-          {screen === 'tray' && (
-            <section
-              className={`${cardClass} p-5 flex flex-col gap-3`}
-              style={{
-                backgroundColor: pixel ? 'transparent' : tokens.card,
-                borderColor: pixel ? tokens.outline : undefined,
-              }}
-            >
-              <div className="flex items-center gap-2.5">
-                <BellOff className="w-5 h-5" style={{ color: tokens.accent }} />
-                <h2 className="text-base font-semibold">Notification tray</h2>
-              </div>
-              <div
-                className="rounded-2xl p-4 text-xs leading-relaxed border border-dashed"
-                style={{ borderColor: tokens.outline, color: tokens.textSecondary }}
-              >
-                No persistent &ldquo;Maintaining connection to earbuds&rdquo; notification is displayed.
-              </div>
-              <p className="text-xs leading-relaxed" style={{ color: tokens.textSecondary }}>
-                Background auto-reconnect still works via <strong style={{ color: tokens.text }}>KeepAliveReceiver</strong> listening for Bluetooth ACL, A2DP, and headset connection broadcasts when you take your buds out of the case.
-              </p>
-            </section>
-          )}
         </main>
       </div>
 
