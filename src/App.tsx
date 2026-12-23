@@ -68,7 +68,7 @@ function BatteryRing({
   textSecondary: string;
 }) {
   const size = 96;
-  const stroke = 6.5;
+  const stroke = 9.5;
   const radius = (size - stroke * 2) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - Math.max(0, Math.min(100, level)) / 100);
@@ -89,7 +89,7 @@ function BatteryRing({
                   key={i}
                   cx={cx}
                   cy={cy}
-                  r={2.6}
+                  r={3.2}
                   fill={i < activeDots ? accent : track}
                   className="transition-colors duration-300"
                 />
@@ -452,10 +452,10 @@ export default function App() {
                   </svg>
                 )}
 
-                <div className="relative z-10 flex-1 min-w-0 pl-4 pr-2 py-5 flex flex-col items-center justify-center text-center">
-                  <div className="leading-tight">
+                <div className="relative z-10 flex-1 min-w-0 pl-5 pr-2 py-5 flex flex-col items-start justify-center text-left">
+                  <div className="leading-tight text-left">
                     <span className="block text-[16px] font-normal text-left">Welcome to</span>
-                    <span className="block text-[21px] font-bold tracking-tight mt-1">
+                    <span className="block text-[21px] font-bold tracking-tight mt-1 text-left">
                       SHOBDO by Swagata
                     </span>
                   </div>

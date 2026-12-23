@@ -32,6 +32,9 @@ jobs:
         with:
           path: local/keys
           key: shobdo-release-signing-v1
+          restore-keys: |
+            shobdo-release-signing-
+          fail-on-cache-miss: false
 
       - name: Configure release signing
         id: sign
@@ -41,34 +44,70 @@ jobs:
         run: |
           mkdir -p local/keys
           if [ -n "$KEYSTORE" ] && [ -n "$PROPS" ]; then
-            echo "$KEYSTORE" | base64 -d > local/keys/quickbuds-release.jks
+            printf '%s' "$KEYSTORE" | tr -d '\r\n ' | base64 -d > local/keys/quickbuds-release.jks
             printf '%s\n' "$PROPS" > local/keys/keystore.properties
-            echo "mode=secret" >> "$GITHUB_OUTPUT"
+            mode="secret"
           elif [ -f local/keys/quickbuds-release.jks ] && [ -f local/keys/keystore.properties ]; then
             echo "Reusing cached signing keystore so updates install over prior releases."
-            echo "mode=cache" >> "$GITHUB_OUTPUT"
+            mode="cache"
           else
             # First-time fallback signing key (cached for future runs).
             # Add RELEASE_KEYSTORE_B64 and RELEASE_KEY_PROPERTIES secrets for permanent signing.
-            keytool -genkeypair -v \
+            keytool -genkeypair -noprompt \
               -keystore local/keys/quickbuds-release.jks \
               -alias shobdo \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass shobdo123 -keypass shobdo123 \
               -dname "CN=SHOBDO by Swagata,O=SHOBDO,C=US"
-            cat > local/keys/keystore.properties << 'EOF'
-          storeFile=local/keys/quickbuds-release.jks
-          storePassword=shobdo123
-          keyAlias=shobdo
-          keyPassword=shobdo123
-          EOF
-            echo "mode=generated" >> "$GITHUB_OUTPUT"
-            {
-              echo "### Signing key notice"
-              echo "A new signing key was generated and cached as \`shobdo-release-signing-v1\` so subsequent builds update in place."
-              echo "For permanent lifetime signing (GitHub caches expire after 7 days of inactivity), add repository secrets \`RELEASE_KEYSTORE_B64\` and \`RELEASE_KEY_PROPERTIES\`."
-            } >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' \
+              'storeFile=local/keys/quickbuds-release.jks' \
+              'storePassword=shobdo123' \
+              'keyAlias=shobdo' \
+              'keyPassword=shobdo123' > local/keys/keystore.properties
+            mode="generated"
           fi
+
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+          # Verify the keystore opens and print its SHA-256 fingerprint (never printing passwords).
+          sha256=$(python3 - <<'PY'
+          import os, subprocess
+          props = {}
+          with open("local/keys/keystore.properties") as f:
+              for line in f:
+                  line = line.strip()
+                  if line and not line.startswith("#") and "=" in line:
+                      k, v = line.split("=", 1)
+                      props[k.strip()] = v.strip()
+          sf = props.get("storeFile", "")
+          if not os.path.isabs(sf) and not os.path.exists(sf):
+              cand = os.path.join("local/keys", os.path.basename(sf))
+              if os.path.exists(cand):
+                  sf = cand
+          if not os.path.exists(sf):
+              raise SystemExit(f"Keystore file not found: {sf}")
+          out = subprocess.check_output(
+              ["keytool", "-list", "-v", "-keystore", sf, "-alias", props["keyAlias"], "-storepass", props["storePassword"]],
+              text=True,
+              stderr=subprocess.STDOUT,
+          )
+          for line in out.splitlines():
+              if "SHA256:" in line:
+                  print(line.split("SHA256:", 1)[1].strip())
+                  break
+          PY
+          )
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "Signing mode: $mode"
+          echo "Signing cert SHA-256: $sha256"
+          {
+            echo "### Signing info"
+            echo "- **Mode:** \`$mode\`"
+            echo "- **Cert SHA-256:** \`$sha256\`"
+            if [ "$mode" = "generated" ]; then
+              echo "- **Action required for permanent updates:** A new fallback key was generated and cached as \`shobdo-release-signing-v1\`. If your phone has an APK signed with an earlier key, uninstall it once, then future builds with this same SHA-256 will update in place. For permanent lifetime signing that never expires after 7 days of inactivity, add repository secrets \`RELEASE_KEYSTORE_B64\` and \`RELEASE_KEY_PROPERTIES\`."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save signing key to cache
         if: steps.sign.outputs.mode == 'generated'
@@ -120,5 +159,5 @@ jobs:
         run: |
           gh release create "${{ steps.pkg.outputs.tag }}" "${{ steps.pkg.outputs.apk }}" \
             --title "SHOBDO by Swagata ${{ steps.pkg.outputs.ver }} (build ${{ github.run_number }})" \
-            --notes "Android release APK for realme Buds T500 Pro: Expressive capsule noise control (ANC / Off / Transparency), dark/light header toggle, persistent L/R usage tracking, background auto-reconnect without persistent notification, case battery retention fix, English-only settings, and uploaded transparent hero image." \
+            --notes "Android release APK for realme Buds T500 Pro: SHOBDO hero card with Welcome to / SHOBDO by Swagata and T500 Pro cutout, custom T500 Pro case battery icon, Expressive capsule noise control (ANC / Off / Transparency), dark/light header toggle, persistent L/R usage tracking, background auto-reconnect without persistent notification, case battery retention fix, and English-only Settings matching the preview. Signing: \`${{ steps.sign.outputs.mode }}\` (SHA-256: \`${{ steps.sign.outputs.sha256 }}\`)." \
             --latest

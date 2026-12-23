@@ -476,7 +476,7 @@ class AncSegmentedView(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Expressive: clean pill capsule height (48dp for text pills, 52dp for mode bar with icons).
-        if (material) { setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 44f else if (iconOnly) 52f else 56f).toInt()); return }
+        if (material) { setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 48f else if (iconOnly) 52f else 56f).toInt()); return }
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 48f else if (dots.isNotEmpty()) 72f else 62f).toInt())
     }
 
@@ -563,16 +563,10 @@ class AncSegmentedView(
         val segW = (width - inset * 2) / n
         textPaint.getTextBounds("H", 0, 1, capBounds)
 
-        // Outer full-pill capsule track matching the M3 Expressive preview & toggle screenshot.
+        // Outer full-pill capsule track matching the M3 Expressive screenshot.
         trackPaint.color = p.background
         box.set(0f, 0f, width.toFloat(), height.toFloat())
         canvas.drawRoundRect(box, fullRad, fullRad, trackPaint)
-        strokePaint.style = Paint.Style.STROKE
-        strokePaint.strokeWidth = dp(1f)
-        strokePaint.color = Palette.withAlpha(p.outline, if (p.isLight) 0.55f else 0.7f)
-        val edge = dp(0.5f)
-        box.set(edge, edge, width - edge, height - edge)
-        canvas.drawRoundRect(box, fullRad, fullRad, strokePaint)
 
         for (i in 0 until n) {
             val fill = fillMixes[i].coerceIn(0f, 1f)

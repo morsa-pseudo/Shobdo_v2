@@ -179,7 +179,7 @@ object SettingRowFactory {
         // Glass: the control is its own plate; no card round it.
         if (ThemeRes.glass(context)) { row.background = null; row.setPadding(0, 0, 0, 0); return }
         row.background = ThemeRes.card(context, 28f)
-        row.setPadding(dp(12f), dp(14f), dp(12f), dp(14f))
+        row.setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
     }
 
     /** Tag for the Material style's gap between row tiles ([buildDivider]). */

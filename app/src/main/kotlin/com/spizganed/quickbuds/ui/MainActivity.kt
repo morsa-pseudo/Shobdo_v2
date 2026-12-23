@@ -96,7 +96,10 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private lateinit var statusView: BudsStatusView
     private lateinit var ancView: AncSegmentedView
     /** The ANC level chooser: under the modes while an ANC level is on ([openLevels]). */
-    private lateinit var levelView: AncSegmentedView
+    private var levelView: AncSegmentedView? = null
+    private var levelContainer: View? = null
+    private var ancDepthLabel: TextView? = null
+    private var levelChips: List<Pair<String, TextView>> = emptyList()
     private lateinit var tiles: LinearLayout
 
     // Settings rows that hold live state
@@ -912,6 +915,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private fun renderAnc(mode: String) {
         if (connectedUi == false) {
             ancView.selected = -1
+            ancDepthLabel?.visibility = View.GONE
+            paintLevelChips("")
             closeLevels(animate = false)
             return
         }
@@ -920,9 +925,34 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         val waiting = ancAwaitingPick && level < 0
         if (!waiting) ancAwaitingPick = false
         ancView.selected = if (waiting) ancSegments.indexOfFirst { it.first == "ANC" } else ancSegments.indexOfFirst { it.first == circleFor(mode) }
-        levelView.selected = level
+        levelView?.selected = level
+        if (level >= 0) {
+            val shortRes = WidgetSettings.MODES.firstOrNull { it.store == mode }?.short
+            if (shortRes != null) {
+                ancDepthLabel?.setText(shortRes)
+                ancDepthLabel?.visibility = View.VISIBLE
+            }
+            paintLevelChips(mode)
+        } else {
+            ancDepthLabel?.visibility = View.GONE
+            paintLevelChips("")
+        }
         // The chooser is up while ANC is lit, and gone for Off, Transparency and Adaptive.
         if ((level >= 0 || waiting) && ancModes.levels.size > 1) openLevels(animate = ancView.width > 0) else closeLevels(animate = ancView.width > 0)
+    }
+
+    private fun paintLevelChips(activeStore: String) {
+        if (levelChips.isEmpty()) return
+        val p = ThemeRes.palette(this)
+        for ((store, chip) in levelChips) {
+            val active = store == activeStore
+            chip.background = ThemeRes.ripple(
+                this,
+                ThemeRes.card(this, ThemeRes.FULL, fill = if (active) p.accent else p.background, solid = true)
+            )
+            chip.setTextColor(if (active) p.onAccent else p.textSecondary)
+            chip.typeface = if (active) ThemeRes.medium(this) else ThemeRes.regular(this)
+        }
     }
 
     /** Keeps the ANC strength the buds took, never a pick they can still refuse. */
@@ -944,38 +974,94 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
 
     /**
      * The segments and the level picker, for the modes these buds have. Rebuilt when the model changes.
-     * The picker is the widget's (it replaced the Low / Medium / High pills): the ANC
-     * segment slides it in, a pick applies that level and slides back, the lit level turns ANC off.
+     * In Expressive mode: text-only pill (ANC | Off | Transparency), header with active depth label on the
+     * right, and separate Smart / High / Medium / Low pill chips below when ANC is active.
      */
     private fun buildAnc() {
+        val isMat = ThemeRes.material(this)
+        val p = ThemeRes.palette(this)
+        val dp = { v: Float -> ThemeRes.dp(this, v) }
         ancModes = AncModes.of(this)
         ancSegments = ANC_SEGMENTS.filter { if (it.first == "ANC") ancModes.levels.isNotEmpty() else ancModes.supports(it.first) }
-        ancView = AncSegmentedView(this, ancSegments.map { getString(it.second) }, ancSegments.map { it.third }).apply {
+        val segIcons = if (isMat) emptyList() else ancSegments.map { it.third }
+        ancView = AncSegmentedView(this, ancSegments.map { getString(it.second) }, segIcons).apply {
             onSegmentTapped = { onAncCircleTapped(ancSegments[it].first) }
         }
-        val levels = ancModes.levels.map { m -> WidgetSettings.MODES.first { it.store == m } }
-        val levelIcons = if (ThemeRes.material(this)) emptyList() else levels.map { it.icon }
-        levelView = AncSegmentedView(this, levels.map { getString(it.short) }, levelIcons).apply {
-            visibility = View.GONE
-            onSegmentTapped = { i -> selectAnc(ancModes.levels[i]) }
+        val order = listOf(AncModes.SMART, "ANC-Deep", "ANC-Medium", "ANC-Light")
+        val levels = ancModes.levels
+            .sortedBy { s -> order.indexOf(s).let { if (it < 0) 99 else it } }
+            .map { m -> WidgetSettings.MODES.first { it.store == m } }
+
+        val chooser: View
+        if (isMat) {
+            levelView = null
+            val chipsRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                visibility = View.GONE
+            }
+            val builtChips = mutableListOf<Pair<String, TextView>>()
+            levels.forEachIndexed { idx, spec ->
+                val chip = TextView(this).apply {
+                    setText(spec.short)
+                    textSize = 12f
+                    gravity = android.view.Gravity.CENTER
+                    setSingleLine(true)
+                    isClickable = true
+                    isFocusable = true
+                    layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f).apply {
+                        if (idx > 0) marginStart = dp(6f)
+                    }
+                    setOnClickListener { selectAnc(spec.store) }
+                }
+                builtChips += spec.store to chip
+                chipsRow.addView(chip)
+            }
+            levelChips = builtChips
+            paintLevelChips("")
+            chooser = chipsRow
+        } else {
+            levelChips = emptyList()
+            val rawLevels = ancModes.levels.map { m -> WidgetSettings.MODES.first { it.store == m } }
+            val seg = AncSegmentedView(this, rawLevels.map { getString(it.short) }, rawLevels.map { it.icon }).apply {
+                visibility = View.GONE
+                onSegmentTapped = { i -> selectAnc(ancModes.levels[i]) }
+            }
+            levelView = seg
+            chooser = seg
         }
-        // The mode control with the level chooser under it: the chooser drops down when ANC is tapped, and folds away when not needed.
+        levelContainer = chooser
+
+        // The mode control with the level chooser under it: the chooser drops down when ANC is active.
         findViewById<android.widget.FrameLayout>(R.id.ancSlot).apply {
             removeAllViews()
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                if (ThemeRes.material(this@MainActivity)) {
-                    addView(TextView(this@MainActivity).apply {
-                        text = "Noise control"
-                        textSize = 14f
-                        typeface = ThemeRes.medium(this@MainActivity)
-                        setTextColor(ThemeRes.palette(this@MainActivity).text)
-                        setPadding(ThemeRes.dp(this@MainActivity, 6f), 0, 0, ThemeRes.dp(this@MainActivity, 10f))
+                if (isMat) {
+                    addView(LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = android.view.Gravity.CENTER_VERTICAL
+                        setPadding(dp(4f), 0, dp(4f), dp(12f))
+                        addView(TextView(this@MainActivity).apply {
+                            text = "Noise control"
+                            textSize = 14f
+                            typeface = ThemeRes.medium(this@MainActivity)
+                            setTextColor(p.text)
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        })
+                        ancDepthLabel = TextView(this@MainActivity).apply {
+                            textSize = 12f
+                            typeface = ThemeRes.medium(this@MainActivity)
+                            setTextColor(p.accent)
+                            visibility = View.GONE
+                        }
+                        addView(ancDepthLabel)
                     })
+                } else {
+                    ancDepthLabel = null
                 }
                 addView(ancView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-                addView(levelView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = ThemeRes.dp(this@MainActivity, 8f) })
+                addView(chooser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = dp(if (isMat) 12f else 8f) })
             })
         }
     }
@@ -987,16 +1073,18 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
 
     /** The level chooser drops down under the modes. */
     private fun openLevels(animate: Boolean) {
+        val target = levelContainer ?: return
         if (levelsOpen) return
         levelsOpen = true
-        if (animate) Motion.slide(levelView, true, LEVELS_OPEN_MS) else levelView.visibility = View.VISIBLE
+        if (animate) Motion.slide(target, true, LEVELS_OPEN_MS) else target.visibility = View.VISIBLE
     }
 
     /** The chooser folds up. */
     private fun closeLevels(animate: Boolean) {
-        if (!::levelView.isInitialized || !levelsOpen) return
+        val target = levelContainer ?: return
+        if (!levelsOpen) return
         levelsOpen = false
-        if (animate) Motion.slide(levelView, false, LEVELS_CLOSE_MS) else levelView.visibility = View.GONE
+        if (animate) Motion.slide(target, false, LEVELS_CLOSE_MS) else target.visibility = View.GONE
     }
 
     /**
