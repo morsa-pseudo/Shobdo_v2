@@ -256,39 +256,30 @@ object ThemeRes {
      * (LanguageActivity). One entry per values-xx folder.
      */
     val LANGUAGES = listOf(
-        "" to null, "en" to "English", "zh-CN" to "简体中文", "zh-TW" to "繁體中文",
-        "ja" to "日本語", "ko" to "한국어",
-        "id" to "Bahasa Indonesia", "ms" to "Bahasa Melayu", "cs" to "Čeština", "de" to "Deutsch",
-        "es" to "Español", "fil" to "Filipino", "fr" to "Français", "it" to "Italiano",
-        "hu" to "Magyar", "nl" to "Nederlands", "pl" to "Polski", "pt" to "Português",
-        "ro" to "Română", "sv" to "Svenska", "vi" to "Tiếng Việt", "tr" to "Türkçe",
-        "el" to "Ελληνικά", "ru" to "Русский", "uk" to "Українська",
-        "hi" to "हिन्दी", "bn" to "বাংলা", "th" to "ไทย"
+        "en" to "English"
     )
     private const val KEY_LANGUAGE = "appLanguage"
 
-    /** The app language tag, "" for the system default. Android 13+ keeps it itself (LocaleManager). */
-    fun language(context: Context): String =
-        if (Build.VERSION.SDK_INT >= 33) context.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags()
-        else context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LANGUAGE, "").orEmpty()
+    /** English is the sole app language. */
+    fun language(context: Context): String = "en"
 
-    /** Android 13+ recreates every activity itself; below that, [isStale] catches the change on resume. */
+    /** Enforces English across Android versions. */
     fun setLanguage(context: Context, tag: String) {
-        if (Build.VERSION.SDK_INT >= 33) context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
-        else context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LANGUAGE, tag).apply()
+        if (Build.VERSION.SDK_INT >= 33) {
+            val lm = context.getSystemService(LocaleManager::class.java)
+            if (lm.applicationLocales.toLanguageTags() != "en") {
+                lm.applicationLocales = LocaleList.forLanguageTags("en")
+            }
+        } else {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LANGUAGE, "en").apply()
+        }
     }
 
-    /**
-     * Below Android 13: the chosen locale on this activity's resources. Not
-     * applyOverrideConfiguration (it throws here, see the class comment). ponytail: the widget and
-     * the notification keep the system language below 13; wrap QuickBudsApp's base context if
-     * that matters.
-     */
+    /** Forces English on activity resources below Android 13. */
     @Suppress("DEPRECATION")
     private fun applyLanguageBelow33(activity: Activity) {
         if (Build.VERSION.SDK_INT >= 33) return
-        val tag = language(activity)
-        val locale = if (tag.isEmpty()) Resources.getSystem().configuration.locales[0] else Locale.forLanguageTag(tag)
+        val locale = Locale.ENGLISH
         Locale.setDefault(locale)
         val res = activity.resources
         val cfg = Configuration(res.configuration).apply { setLocale(locale) }

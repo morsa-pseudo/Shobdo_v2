@@ -89,11 +89,13 @@ class BudsStatusView(context: Context) : View(context) {
     )
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        // Material: the M3 progress track (secondary container).
-        style = Paint.Style.STROKE; strokeWidth = dp(if (p.glass && !nothing) 4f else 6f); color = if (ThemeRes.material(context)) p.tonal else p.outline
+        // Expressive: clean subtle ring track matching M3 Expressive preview.
+        style = Paint.Style.STROKE; strokeWidth = dp(if (p.glass && !nothing) 4f else if (ThemeRes.material(context)) 5.5f else 6f)
+        color = if (ThemeRes.material(context)) p.track else p.outline
     }
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = dp(if (p.glass && !nothing) 4f else 6f); strokeCap = Paint.Cap.ROUND; color = p.accent
+        style = Paint.Style.STROKE; strokeWidth = dp(if (p.glass && !nothing) 4f else if (ThemeRes.material(context)) 5.5f else 6f)
+        strokeCap = Paint.Cap.ROUND; color = p.accent
     }
     private val pctPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = dp(21f); textAlign = Paint.Align.CENTER
@@ -208,8 +210,8 @@ class BudsStatusView(context: Context) : View(context) {
                     if (s.shown > 0f) canvas.drawArc(arcBox, -90f, 360f * s.shown, false, arcPaint)
                 }
 
-                // Glyph: fit the glyph box, keeping the SVG's own ratio. Glass: the design's smaller glyph (bud 31x42 in a 90 ring).
-                val gscale = if (glass) ring / dp(90f) else scale
+                // Glyph: balanced sizing inside the Expressive ring so the stroke breathes.
+                val gscale = if (glass) ring / dp(90f) else if (ThemeRes.material(context)) scale * 0.78f else scale
                 val bw = dp(if (glass) s.glassW else s.boxW) * gscale
                 val bh = dp(if (glass) s.glassH else s.boxH) * gscale
                 val (iw, ih) = if (s.iconRatio < bw / bh) bh * s.iconRatio to bh else bw to bw / s.iconRatio

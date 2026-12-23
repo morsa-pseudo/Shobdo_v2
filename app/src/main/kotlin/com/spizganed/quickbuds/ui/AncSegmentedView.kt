@@ -475,8 +475,8 @@ class AncSegmentedView(
     private val capBounds = android.graphics.Rect()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // Nothing: taller, for the bigger unscaled dot icons.
-        if (material) { setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 44f else if (iconOnly) 56f else 72f).toInt()); return }
+        // Expressive: clean pill capsule height (48dp for text pills, 52dp for mode bar with icons).
+        if (material) { setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 44f else if (iconOnly) 52f else 56f).toInt()); return }
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 48f else if (dots.isNotEmpty()) 72f else 62f).toInt())
     }
 
@@ -556,42 +556,54 @@ class AncSegmentedView(
     private fun drawMaterial(canvas: Canvas) {
         if (p.glass) { drawGlassPlate(canvas); return }
         val n = labels.size
-        val gap = dp(4f)
-        val segW = (width - gap * (n - 1)) / n
-        val idle = Palette.blend(p.container, p.text, 0.08f)
+        if (n <= 0) return
+        val fullRad = height / 2f
+        val inset = dp(4f)
+        val innerH = height - inset * 2
+        val segW = (width - inset * 2) / n
         textPaint.getTextBounds("H", 0, 1, capBounds)
+
+        // Outer full-pill capsule track matching the M3 Expressive preview.
+        trackPaint.color = p.background
+        box.set(0f, 0f, width.toFloat(), height.toFloat())
+        canvas.drawRoundRect(box, fullRad, fullRad, trackPaint)
+
         for (i in 0 until n) {
             val fill = fillMixes[i].coerceIn(0f, 1f)
             val color = colorMixes[i].coerceIn(0f, 1f)
-            val left = i * (segW + gap)
+            val left = inset + i * segW
             val cx = left + segW / 2
-            trackPaint.color = Palette.blend(if (icons.isEmpty()) p.container else idle, p.tonal, fill)
-            if (icons.isEmpty()) {
-                box.set(left, 0f, left + segW, height.toFloat())
-                canvas.drawRoundRect(box, dp(12f), dp(12f), trackPaint)
-                if (i == pressIndex && pressLevel > 0f) {
-                    pressPaint.color = Palette.withAlpha(p.text, 0.12f * pressLevel)
-                    canvas.drawRoundRect(box, dp(12f), dp(12f), pressPaint)
-                }
-                textPaint.color = Palette.blend(p.textSecondary, p.text, color)
-                canvas.drawText(labels[i], cx, height / 2f + capBounds.height() / 2f, textPaint)
-                continue
+            box.set(left, inset, left + segW, inset + innerH)
+            val segRad = innerH / 2f
+            if (fill > 0.01f) {
+                pillPaint.color = Palette.withAlpha(p.tonal, fill)
+                canvas.drawRoundRect(box, segRad, segRad, pillPaint)
             }
-            val r = dp(26f)
-            canvas.drawCircle(cx, r, r, trackPaint)
             if (i == pressIndex && pressLevel > 0f) {
                 pressPaint.color = Palette.withAlpha(p.text, 0.12f * pressLevel)
-                canvas.drawCircle(cx, r, r, pressPaint)
+                canvas.drawRoundRect(box, segRad, segRad, pressPaint)
             }
             val tint = Palette.blend(p.textSecondary, p.text, color)
-            icons.getOrNull(i)?.run {
-                setTint(tint)
-                val s = dp(12f).toInt()
-                setBounds((cx - s).toInt(), (r - s).toInt(), (cx + s).toInt(), (r + s).toInt())
-                draw(canvas)
+            if (icons.isEmpty()) {
+                textPaint.textSize = dp(12.5f)
+                textPaint.color = tint
+                canvas.drawText(labels[i], cx, height / 2f + capBounds.height() / 2f, textPaint)
+            } else {
+                val iconS = dp(9f)
+                val gap = dp(5f)
+                val labelW = textPaint.measureText(labels[i])
+                val totalW = iconS * 2 + gap + labelW
+                val startX = cx - totalW / 2f
+                icons.getOrNull(i)?.run {
+                    setTint(tint)
+                    val topY = height / 2f - iconS
+                    setBounds(startX.toInt(), topY.toInt(), (startX + iconS * 2).toInt(), (topY + iconS * 2).toInt())
+                    draw(canvas)
+                }
+                textPaint.textSize = dp(12f)
+                textPaint.color = tint
+                canvas.drawText(labels[i], startX + iconS * 2 + gap + labelW / 2f, height / 2f + capBounds.height() / 2f, textPaint)
             }
-            textPaint.color = tint
-            canvas.drawText(labels[i], cx, r * 2 + dp(6f) + capBounds.height(), textPaint)
         }
     }
 

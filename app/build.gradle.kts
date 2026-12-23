@@ -74,11 +74,11 @@ android {
         buildConfig = false
     }
 
-    // Lists every values-xx folder as a supported locale, so Android 13+ offers a per-app
-    // language (Settings > Apps > QuickBuds > Language, or the app's own Settings > Language row).
-    // The default locale comes from res/resources.properties.
+    // English is the sole app language; disable Android 13+ per-app locale picker config
+    // and strip non-English resource folders from the built APK.
     androidResources {
-        generateLocaleConfig = true
+        generateLocaleConfig = false
+        localeFilters += listOf("en")
     }
 
     // Every language goes into the base module of the AAB. A language split makes the Play Store install

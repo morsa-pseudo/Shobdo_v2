@@ -28,6 +28,7 @@ import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsConnectionManager
 import com.spizganed.quickbuds.bluetooth.BudsDevice
 import com.spizganed.quickbuds.bluetooth.BudsService
+import com.spizganed.quickbuds.bluetooth.BudsUsageStore
 import com.spizganed.quickbuds.bluetooth.PacketLogger
 import com.spizganed.quickbuds.protocol.AncModes
 import com.spizganed.quickbuds.protocol.ModelCatalog
@@ -68,6 +69,14 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private lateinit var connPill: LinearLayout
     private lateinit var connDot: ImageView
     private lateinit var connText: TextView
+
+    // Hero photo & persistent usage tracker card.
+    private var budsHeroImage: ImageView? = null
+    private var usageCard: LinearLayout? = null
+    private var usageLeftText: TextView? = null
+    private var usageRightText: TextView? = null
+    private var usageHintText: TextView? = null
+    private val usageListener: () -> Unit = { runOnUiThread { renderUsage() } }
 
     /** Last connection state shown in the pill, so a redundant notify does nothing. */
     private var lastConnShown: Boolean? = null
@@ -229,7 +238,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         val alpha = if (connected) 1f else DISABLED_ALPHA
         for (i in 0 until tiles.childCount) {
             val tile = tiles.getChildAt(i)
-            if (tile === batteryCard) continue
+            if (tile === batteryCard || tile === budsHeroImage || tile === usageCard) continue
             setEnabledDeep(tile, connected)
             if (first || animatorScale() == 0f) tile.alpha = alpha
             else tile.animate().alpha(alpha).setDuration(CARD_ANIM_MS).start()
@@ -344,8 +353,10 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         buildAnc()
 
         tiles = findViewById<LinearLayout>(R.id.tiles)
+        budsHeroImage = findViewById(R.id.budsHeroImage)
         batteryCard = findViewById<LinearLayout>(R.id.batteryCard)
         ancRow = findViewById<LinearLayout>(R.id.ancRow)
+        buildUsageCard()
 
         connPill = findViewById<LinearLayout>(R.id.connPill)
         // No ripple: the pill sinks a little under the finger and springs back, like a real button.
@@ -381,7 +392,9 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         renderAnc(initial.shownAnc)
         keepAncLevel(initial)
         renderWear(initial)
+        renderUsage()
         WidgetStateStore.addListener(storeListener)
+        BudsUsageStore.addListener(usageListener)
 
         checkPermissions()
     }
@@ -585,6 +598,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         // Left in onCreate for the first-run setup: nothing was built.
         if (!::featureList.isInitialized) return super.onDestroy()
         WidgetStateStore.removeListener(storeListener)
+        BudsUsageStore.removeListener(usageListener)
         featureList.removeCallbacks(askTest)
         unbind()
         super.onDestroy()
@@ -700,19 +714,161 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             scroll.setPadding(0, 0, 0, ThemeRes.dp(this, 20f) + bars.bottom)
             insets
         }
-        connPill.background = ThemeRes.ripple(this, ThemeRes.iconButton(this, 16f))
+        connPill.background = ThemeRes.ripple(this, ThemeRes.iconButton(this, ThemeRes.FULL))
         btnDevTools.background = ThemeRes.ripple(this, ThemeRes.iconButton(this))
         btnSettings.background = ThemeRes.ripple(this, ThemeRes.iconButton(this))
-        batteryCard.background = ThemeRes.group(this)
+        batteryCard.background = ThemeRes.card(this, 28f)
+        usageCard?.background = ThemeRes.card(this, 28f)
         featureList.background = ThemeRes.group(this)
         featureList.clipToOutline = true
         SettingRowFactory.noiseCard(ancRow)
         connText.typeface = ThemeRes.medium(this)
         deviceNameText.typeface = ThemeRes.medium(this)
-        // Material: header icons in on-surface-variant, as Google's icon buttons.
+        // Expressive: header icons in on-surface-variant.
         val headerIcon = ThemeRes.color(this, if (ThemeRes.material(this)) R.attr.appColorTextSecondary else R.attr.appColorAccent)
         btnDevTools.setImageDrawable(ThemeRes.tint(this, R.drawable.ic_dev_tools, headerIcon))
         btnSettings.setImageDrawable(ThemeRes.tint(this, R.drawable.ic_settings_cog, headerIcon))
+    }
+
+    // ==================== Total Usage Card ====================
+
+    private fun buildUsageCard() {
+        val dp = { v: Float -> ThemeRes.dp(this, v) }
+        val p = ThemeRes.palette(this)
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20f), dp(16f), dp(20f), dp(18f))
+            background = ThemeRes.card(this@MainActivity, 28f)
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12f) }
+            setOnClickListener { showUsageBaselineDialog() }
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(TextView(this@MainActivity).apply {
+                text = "Total"
+                textSize = 15f
+                typeface = ThemeRes.medium(this@MainActivity)
+                setTextColor(p.text)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            usageHintText = TextView(this@MainActivity).apply {
+                text = "Tap to edit"
+                textSize = 12f
+                typeface = ThemeRes.regular(this@MainActivity)
+                setTextColor(p.accent)
+            }
+            addView(usageHintText)
+        }
+        card.addView(header)
+
+        fun budCol(badge: String): Pair<LinearLayout, TextView> {
+            val valueView = TextView(this).apply {
+                text = "0 h 0 min"
+                textSize = 15f
+                typeface = ThemeRes.medium(this@MainActivity)
+                setTextColor(p.text)
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                addView(TextView(this@MainActivity).apply {
+                    text = badge
+                    textSize = 11f
+                    typeface = ThemeRes.bold(this@MainActivity)
+                    gravity = android.view.Gravity.CENTER
+                    setTextColor(p.textSecondary)
+                    background = ThemeRes.shape(this@MainActivity, p.background, null, ThemeRes.FULL)
+                    layoutParams = LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginEnd = dp(8f) }
+                })
+                addView(valueView)
+            }
+            return row to valueView
+        }
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12f) }
+        }
+        val (leftCol, leftTv) = budCol("L")
+        val (rightCol, rightTv) = budCol("R")
+        usageLeftText = leftTv
+        usageRightText = rightTv
+        row.addView(leftCol)
+        row.addView(rightCol)
+        card.addView(row)
+
+        usageCard = card
+        tiles.addView(card)
+    }
+
+    private fun renderUsage() {
+        val totals = BudsUsageStore.read(this)
+        usageLeftText?.text = BudsUsageStore.format(totals.leftSec)
+        usageRightText?.text = BudsUsageStore.format(totals.rightSec)
+        usageHintText?.text = if (totals.initialized) "Edit start" else "Set start"
+    }
+
+    private fun showUsageBaselineDialog() {
+        val dp = { v: Float -> ThemeRes.dp(this, v) }
+        val totals = BudsUsageStore.read(this)
+        val leftMinTotal = totals.leftSec / 60L
+        val rightMinTotal = totals.rightSec / 60L
+
+        fun numInput(value: Long, hintText: String) = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            hint = hintText
+            setText(value.toString())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8f)
+            }
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24f), dp(12f), dp(24f), dp(4f))
+        }
+
+        val leftH = numInput(leftMinTotal / 60L, "Hours")
+        val leftM = numInput(leftMinTotal % 60L, "Min")
+        val rightH = numInput(rightMinTotal / 60L, "Hours")
+        val rightM = numInput(rightMinTotal % 60L, "Min")
+
+        container.addView(TextView(this).apply { text = "Left (L) — hours / min"; textSize = 13f })
+        container.addView(LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; addView(leftH); addView(leftM) })
+        container.addView(TextView(this).apply {
+            text = "Right (R) — hours / min"
+            textSize = 13f
+            setPadding(0, dp(12f), 0, 0)
+        })
+        container.addView(LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; addView(rightH); addView(rightM) })
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Total usage up to now")
+            .setMessage("Enter your current total from realme Link. Shobdo will continue recording from here.")
+            .setView(container)
+            .setPositiveButton("Save") { _, _ ->
+                BudsUsageStore.setBaseline(
+                    this,
+                    leftH.text.toString().toLongOrNull() ?: 0L,
+                    leftM.text.toString().toLongOrNull() ?: 0L,
+                    rightH.text.toString().toLongOrNull() ?: 0L,
+                    rightM.text.toString().toLongOrNull() ?: 0L,
+                )
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // ==================== Battery block ====================
@@ -775,7 +931,8 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             onSegmentTapped = { onAncCircleTapped(ancSegments[it].first) }
         }
         val levels = ancModes.levels.map { m -> WidgetSettings.MODES.first { it.store == m } }
-        levelView = AncSegmentedView(this, levels.map { getString(it.short) }, levels.map { it.icon }).apply {
+        val levelIcons = if (ThemeRes.material(this)) emptyList() else levels.map { it.icon }
+        levelView = AncSegmentedView(this, levels.map { getString(it.short) }, levelIcons).apply {
             visibility = View.GONE
             onSegmentTapped = { i -> selectAnc(ancModes.levels[i]) }
         }

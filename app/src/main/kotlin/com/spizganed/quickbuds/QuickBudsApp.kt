@@ -91,6 +91,8 @@ class QuickBudsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Locale.setDefault(Locale.ENGLISH)
+        ThemeRes.setLanguage(this, "en")
         com.spizganed.quickbuds.ui.Entrance.install(this)
         com.spizganed.quickbuds.ui.Haptics.install(this)
         // A preset change rebuilds every open activity when it comes back to the front,

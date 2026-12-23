@@ -178,8 +178,8 @@ object SettingRowFactory {
         val dp = { v: Float -> ThemeRes.dp(context, v) }
         // Glass: the control is its own plate; no card round it.
         if (ThemeRes.glass(context)) { row.background = null; row.setPadding(0, 0, 0, 0); return }
-        row.background = ThemeRes.card(context, ThemeRes.LIST_OUTER)
-        row.setPadding(dp(4f), dp(12f), dp(4f), dp(12f))
+        row.background = ThemeRes.card(context, 28f)
+        row.setPadding(dp(12f), dp(14f), dp(12f), dp(14f))
     }
 
     /** Tag for the Material style's gap between row tiles ([buildDivider]). */
@@ -239,17 +239,12 @@ object SettingRowFactory {
             // Glass: a tinted track and a white thumb that keeps its size, as the system's own glass switch.
             addState(checkedState, ThemeRes.shape(context, p.accent, null, ThemeRes.FULL).apply { setSize(dp(52f), dp(32f)) })
             addState(intArrayOf(), (if (p.glass) ThemeRes.shape(context, if (p.glassLight) 0x3314152B else 0x4D0A0A28, p.outline, ThemeRes.FULL, 1f)
-                else ThemeRes.shape(context, p.container, p.textSecondary, ThemeRes.FULL, 2f)).apply { setSize(dp(52f), dp(32f)) })
+                else ThemeRes.shape(context, p.track, null, ThemeRes.FULL)).apply { setSize(dp(52f), dp(32f)) })
         }
-        // A plain disc with no padding: Switch shifts a thumb outward by its padding (an inset
-        // drawable's knob passed the track's end). The box is half the track wide, as Switch makes
-        // itself twice the thumb's width; the disc's centre is 16dp from the track end it sits at.
-        // One thumb for both states, drawn from where the Switch's own animation has put its box: the disc glides
-        // from 16dp to 36dp, grows and changes colour on the way (so a toggle animates, not snaps).
-        val off = if (p.glass) android.graphics.Color.WHITE else p.textSecondary
+        val off = if (p.glass) android.graphics.Color.WHITE else p.thumbOff
         val on = if (p.glass) android.graphics.Color.WHITE else p.onAccent
-        val offR = if (p.glass) 13f else 8f
-        val onR = if (p.glass) 13f else 12f
+        val offR = if (p.glass) 13f else 9f
+        val onR = if (p.glass) 13f else 11f
         thumbDrawable = object : android.graphics.drawable.Drawable() {
             private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             private val shade = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -342,8 +337,8 @@ object SettingRowFactory {
     /** 1dp `outline` divider between rows inside a card (Nothing: a row of dots). Not drawn after the last row. */
     fun buildDivider(context: Context): View = View(context).apply {
         if (ThemeRes.material(context)) {
-            // Material style: no line. A 2dp gap between the row tiles ([ThemeRes.Segments]); Glass: 8dp, every row its own card.
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ThemeRes.dp(context, if (ThemeRes.glass(context)) 8f else 2f))
+            // Expressive style: airy 3dp gap between grouped row tiles ([ThemeRes.Segments]).
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ThemeRes.dp(context, if (ThemeRes.glass(context)) 8f else 3f))
             tag = GAP_TAG
             return@apply
         }

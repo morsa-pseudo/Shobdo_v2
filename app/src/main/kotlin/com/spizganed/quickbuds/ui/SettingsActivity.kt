@@ -45,16 +45,11 @@ class SettingsActivity : Activity() {
             startActivity(Intent(this, ThemeActivity::class.java))
         }
         themeSubtitle = SettingRowFactory.subtitle(this, themeRow)
-        val languageRow = link(R.drawable.ic_language, R.string.settings_language_title, 0) {
-            startActivity(Intent(this, LanguageActivity::class.java))
-        }
-        languageSubtitle = SettingRowFactory.subtitle(this, languageRow)
         section(R.string.settings_appearance,
             themeRow,
             link(R.drawable.ic_layout, R.string.settings_layout_title, R.string.settings_layout_sub) {
                 startActivity(Intent(this, HomeLayoutActivity::class.java))
             },
-            languageRow,
             toggle(R.drawable.ic_haptics, R.string.settings_haptics_title, R.string.settings_haptics_sub, KEY_HAPTICS, true))
 
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
@@ -135,7 +130,6 @@ class SettingsActivity : Activity() {
     }
 
     private var themeSubtitle: android.widget.TextView? = null
-    private var languageSubtitle: android.widget.TextView? = null
     private var ancConnectSubtitle: android.widget.TextView? = null
     private var connectPopupSwitch: Switch? = null
     private var pendingConnectPopup = false
@@ -145,12 +139,6 @@ class SettingsActivity : Activity() {
         super.onResume()
         val prefs = getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE)
         themeSubtitle?.text = SettingRowFactory.described(getString(R.string.theme_row_desc), ThemeRes.palette(this).name)
-        // The current language by its own name, as the language list shows it.
-        val tag = ThemeRes.language(this)
-        val language = ThemeRes.LANGUAGES.firstOrNull { it.first == tag }?.second
-            ?: ThemeRes.LANGUAGES.firstOrNull { tag.isNotEmpty() && it.first == tag.substringBefore('-') }?.second
-            ?: getString(R.string.language_system)
-        languageSubtitle?.text = SettingRowFactory.described(getString(R.string.language_row_desc), language)
         paintAncOnConnect()
         val canDraw = canPopup()
         if (pendingConnectPopup) {

@@ -235,11 +235,6 @@
             android:name=".ui.ModelActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
-        <activity
-            android:name=".ui.LanguageActivity"
-            android:exported="false"
-            android:configChanges="locale|layoutDirection|keyboard|keyboardHidden|navigation|touchscreen|smallestScreenSize|screenLayout"
-            android:screenOrientation="portrait" />
 
         <!--
           FileProvider for the app-update flow. The downloaded APK lives in the
