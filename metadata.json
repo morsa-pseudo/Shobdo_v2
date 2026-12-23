@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Shobdo Android",
+  "description": "Customized Shobdo Android + Rust source for realme Buds T500 with automated Android APK GitHub Actions releases.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

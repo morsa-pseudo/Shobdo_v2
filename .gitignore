@@ -1,8 +1,25 @@
+# Node / AI Studio web shell
 node_modules/
-build/
 dist/
-coverage/
-.DS_Store
+.env
+.env.local
+
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+*.class
 *.log
-.env*
-!.env.example
+local/
+.DS_Store
+Thumbs.db
+
+# Rust / NDK build outputs
+app/src/main/jniLibs/
+core-jni/target/
+core/target/
