@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">SHOBDO by Swagata</string>
+    <string name="app_name" translatable="false">SHOBDO</string>
 
     <!-- Device title shown before the buds report their name. -->
     <string name="default_device_name" translatable="false">realme Buds T500 Pro</string>
 
     <!-- Widget picker label. Without a label on the provider receiver some launchers
          show a blank or unnamed entry, or fail the entry outright. -->
-    <string name="widget_name" translatable="false">SHOBDO by Swagata</string>
+    <string name="widget_name" translatable="false">SHOBDO</string>
 
     <!-- Main screen header actions (icon buttons) -->
     <string name="action_dev_tools">Dev tools</string>

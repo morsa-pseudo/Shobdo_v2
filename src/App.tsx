@@ -224,32 +224,6 @@ export default function App() {
   const [autoAnswer, setAutoAnswer] = useState(false);
   const [ringing, setRinging] = useState(false);
 
-  const [usageOpen, setUsageOpen] = useState(false);
-  const [leftH, setLeftH] = useState(87);
-  const [leftM, setLeftM] = useState(25);
-  const [rightH, setRightH] = useState(87);
-  const [rightM, setRightM] = useState(26);
-  const [draftLH, setDraftLH] = useState('87');
-  const [draftLM, setDraftLM] = useState('25');
-  const [draftRH, setDraftRH] = useState('87');
-  const [draftRM, setDraftRM] = useState('26');
-
-  const openUsageEditor = () => {
-    setDraftLH(String(leftH));
-    setDraftLM(String(leftM));
-    setDraftRH(String(rightH));
-    setDraftRM(String(rightM));
-    setUsageOpen(true);
-  };
-
-  const saveUsageBaseline = () => {
-    setLeftH(Math.max(0, parseInt(draftLH, 10) || 0));
-    setLeftM(Math.min(59, Math.max(0, parseInt(draftLM, 10) || 0)));
-    setRightH(Math.max(0, parseInt(draftRH, 10) || 0));
-    setRightM(Math.min(59, Math.max(0, parseInt(draftRM, 10) || 0)));
-    setUsageOpen(false);
-  };
-
   const [haptics, setHaptics] = useState(true);
   const [ancPickFirst, setAncPickFirst] = useState(false);
   const [clearBattery, setClearBattery] = useState(false);
@@ -773,47 +747,6 @@ export default function App() {
                   </div>
                   <Ear className="w-4 h-4" style={{ color: ringing ? tokens.accent : tokens.textSecondary }} />
                 </button>
-              </section>
-
-              {/* Total usage duration card (matching realme Link baseline + ongoing recording) */}
-              <section
-                className={`${cardClass} p-5 transition-colors duration-300`}
-                style={{
-                  backgroundColor: pixel ? 'transparent' : tokens.card,
-                  borderColor: pixel ? tokens.outline : undefined,
-                }}
-              >
-                <div className="flex items-center justify-between mb-3.5">
-                  <span className="text-sm font-medium">Total</span>
-                  <button
-                    type="button"
-                    onClick={openUsageEditor}
-                    className="text-xs font-medium cursor-pointer"
-                    style={{ color: tokens.accent }}
-                  >
-                    Edit start
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { badge: 'L', value: `${leftH} h ${leftM} min` },
-                    { badge: 'R', value: `${rightH} h ${rightM} min` },
-                  ].map(({ badge, value }) => (
-                    <div key={badge} className="flex items-center gap-2.5">
-                      <span
-                        className="w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
-                        style={{
-                          backgroundColor: pixel ? 'transparent' : tokens.bg,
-                          color: tokens.textSecondary,
-                          border: pixel ? `1px dashed ${tokens.outline}` : undefined,
-                        }}
-                      >
-                        {badge}
-                      </span>
-                      <span className="text-sm font-semibold tabular-nums">{value}</span>
-                    </div>
-                  ))}
-                </div>
               </section>
             </>
           )}
@@ -1403,99 +1336,6 @@ export default function App() {
 
         </main>
       </div>
-
-      {/* Edit starting usage dialog */}
-      {usageOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/60 backdrop-blur-xs"
-          onClick={() => setUsageOpen(false)}
-        >
-          <div
-            className="w-full max-w-[360px] rounded-[28px] p-6 flex flex-col gap-4 shadow-2xl"
-            style={{ backgroundColor: tokens.card, color: tokens.text }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div>
-              <h2 className="text-lg font-semibold">Total usage up to now</h2>
-              <p className="text-xs mt-1 leading-relaxed" style={{ color: tokens.textSecondary }}>
-                Enter your starting totals from realme Link. Shobdo continues recording from here while connected.
-              </p>
-            </div>
-            <div className="flex flex-col gap-3">
-              <div>
-                <div className="text-xs font-medium mb-1.5" style={{ color: tokens.textSecondary }}>
-                  Left (L) — hours / minutes
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    value={draftLH}
-                    onChange={(e) => setDraftLH(e.target.value)}
-                    className="w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none tabular-nums"
-                    style={{ backgroundColor: tokens.bg, color: tokens.text }}
-                    placeholder="Hours"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    max={59}
-                    value={draftLM}
-                    onChange={(e) => setDraftLM(e.target.value)}
-                    className="w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none tabular-nums"
-                    style={{ backgroundColor: tokens.bg, color: tokens.text }}
-                    placeholder="Min"
-                  />
-                </div>
-              </div>
-              <div>
-                <div className="text-xs font-medium mb-1.5" style={{ color: tokens.textSecondary }}>
-                  Right (R) — hours / minutes
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    value={draftRH}
-                    onChange={(e) => setDraftRH(e.target.value)}
-                    className="w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none tabular-nums"
-                    style={{ backgroundColor: tokens.bg, color: tokens.text }}
-                    placeholder="Hours"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    max={59}
-                    value={draftRM}
-                    onChange={(e) => setDraftRM(e.target.value)}
-                    className="w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none tabular-nums"
-                    style={{ backgroundColor: tokens.bg, color: tokens.text }}
-                    placeholder="Min"
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setUsageOpen(false)}
-                className="px-4 py-2.5 rounded-full text-xs font-medium cursor-pointer"
-                style={{ color: tokens.textSecondary }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={saveUsageBaseline}
-                className="px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer"
-                style={{ backgroundColor: tokens.accent, color: tokens.onAccent }}
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

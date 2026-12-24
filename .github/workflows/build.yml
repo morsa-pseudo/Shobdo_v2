@@ -158,6 +158,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ steps.pkg.outputs.tag }}" "${{ steps.pkg.outputs.apk }}" \
-            --title "SHOBDO by Swagata ${{ steps.pkg.outputs.ver }} (build ${{ github.run_number }})" \
-            --notes "Android release APK for realme Buds T500 Pro: SHOBDO hero card with Welcome to / SHOBDO by Swagata and T500 Pro cutout, custom T500 Pro case battery icon, Expressive capsule noise control (ANC / Off / Transparency), dark/light header toggle, persistent L/R usage tracking, background auto-reconnect without persistent notification, case battery retention fix, and English-only Settings matching the preview. Signing: \`${{ steps.sign.outputs.mode }}\` (SHA-256: \`${{ steps.sign.outputs.sha256 }}\`)." \
+            --title "SHOBDO ${{ steps.pkg.outputs.ver }} (build ${{ github.run_number }})" \
+            --notes "Android release APK for realme Buds T500 Pro: SHOBDO app launcher name, hero card with Welcome to / SHOBDO by Swagata and T500 Pro cutout, custom T500 Pro case battery icon, thicker charge rings, icon-free Expressive and Pixel art Noise control cards (ANC / Off / Transparency + Smart / High / Medium / Low), dark/light header toggle, Total timer card removed, background auto-reconnect without persistent notification, case battery retention fix, and English-only Settings matching the preview. Signing: \`${{ steps.sign.outputs.mode }}\` (SHA-256: \`${{ steps.sign.outputs.sha256 }}\`)." \
             --latest

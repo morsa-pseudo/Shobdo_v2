@@ -28,7 +28,6 @@ import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsConnectionManager
 import com.spizganed.quickbuds.bluetooth.BudsDevice
 import com.spizganed.quickbuds.bluetooth.BudsService
-import com.spizganed.quickbuds.bluetooth.BudsUsageStore
 import com.spizganed.quickbuds.bluetooth.PacketLogger
 import com.spizganed.quickbuds.protocol.AncModes
 import com.spizganed.quickbuds.protocol.ModelCatalog
@@ -72,17 +71,12 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private lateinit var connDot: ImageView
     private lateinit var connText: TextView
 
-    // Hero card & persistent usage tracker card.
+    // Hero card.
     private var heroCard: View? = null
     private var heroBlob: ImageView? = null
     private var heroWelcomePrefix: TextView? = null
     private var heroWelcomeBrand: TextView? = null
     private var budsHeroImage: ImageView? = null
-    private var usageCard: LinearLayout? = null
-    private var usageLeftText: TextView? = null
-    private var usageRightText: TextView? = null
-    private var usageHintText: TextView? = null
-    private val usageListener: () -> Unit = { runOnUiThread { renderUsage() } }
 
     /** Last connection state shown in the pill, so a redundant notify does nothing. */
     private var lastConnShown: Boolean? = null
@@ -232,7 +226,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         val alpha = if (connected) 1f else DISABLED_ALPHA
         for (i in 0 until tiles.childCount) {
             val tile = tiles.getChildAt(i)
-            if (tile === batteryCard || tile === heroCard || tile === usageCard) continue
+            if (tile === batteryCard || tile === heroCard) continue
             setEnabledDeep(tile, connected)
             if (first || animatorScale() == 0f) tile.alpha = alpha
             else tile.animate().alpha(alpha).setDuration(CARD_ANIM_MS).start()
@@ -356,7 +350,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         budsHeroImage = findViewById(R.id.budsHeroImage)
         batteryCard = findViewById<LinearLayout>(R.id.batteryCard)
         ancRow = findViewById<LinearLayout>(R.id.ancRow)
-        buildUsageCard()
 
         connPill = findViewById<LinearLayout>(R.id.connPill)
         connDot = findViewById<ImageView>(R.id.connDot)
@@ -397,9 +390,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         renderAnc(initial.shownAnc)
         keepAncLevel(initial)
         renderWear(initial)
-        renderUsage()
         WidgetStateStore.addListener(storeListener)
-        BudsUsageStore.addListener(usageListener)
 
         checkPermissions()
     }
@@ -603,7 +594,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         // Left in onCreate for the first-run setup: nothing was built.
         if (!::featureList.isInitialized) return super.onDestroy()
         WidgetStateStore.removeListener(storeListener)
-        BudsUsageStore.removeListener(usageListener)
         featureList.removeCallbacks(askTest)
         unbind()
         super.onDestroy()
@@ -738,7 +728,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             ))
         }
         batteryCard.background = ThemeRes.card(this, 28f)
-        usageCard?.background = ThemeRes.card(this, 28f)
         featureList.background = ThemeRes.group(this)
         featureList.clipToOutline = true
         SettingRowFactory.noiseCard(ancRow)
@@ -754,147 +743,6 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         btnThemeMode.contentDescription = if (isLight) "Switch to dark theme" else "Switch to light theme"
         btnDevTools.setImageDrawable(ThemeRes.tint(this, R.drawable.ic_dev_tools, headerIcon))
         btnSettings.setImageDrawable(ThemeRes.tint(this, R.drawable.ic_settings_cog, headerIcon))
-    }
-
-    // ==================== Total Usage Card ====================
-
-    private fun buildUsageCard() {
-        val dp = { v: Float -> ThemeRes.dp(this, v) }
-        val p = ThemeRes.palette(this)
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20f), dp(16f), dp(20f), dp(18f))
-            background = ThemeRes.card(this@MainActivity, 28f)
-            isClickable = true
-            isFocusable = true
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12f) }
-            setOnClickListener { showUsageBaselineDialog() }
-        }
-
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            addView(TextView(this@MainActivity).apply {
-                text = "Total"
-                textSize = 15f
-                typeface = ThemeRes.medium(this@MainActivity)
-                setTextColor(p.text)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            usageHintText = TextView(this@MainActivity).apply {
-                text = "Tap to edit"
-                textSize = 12f
-                typeface = ThemeRes.regular(this@MainActivity)
-                setTextColor(p.accent)
-            }
-            addView(usageHintText)
-        }
-        card.addView(header)
-
-        fun budCol(badge: String): Pair<LinearLayout, TextView> {
-            val valueView = TextView(this).apply {
-                text = "0 h 0 min"
-                textSize = 15f
-                typeface = ThemeRes.medium(this@MainActivity)
-                setTextColor(p.text)
-            }
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                addView(TextView(this@MainActivity).apply {
-                    text = badge
-                    textSize = 11f
-                    typeface = ThemeRes.bold(this@MainActivity)
-                    gravity = android.view.Gravity.CENTER
-                    setTextColor(p.textSecondary)
-                    background = ThemeRes.shape(this@MainActivity, p.background, null, ThemeRes.FULL)
-                    layoutParams = LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginEnd = dp(8f) }
-                })
-                addView(valueView)
-            }
-            return row to valueView
-        }
-
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12f) }
-        }
-        val (leftCol, leftTv) = budCol("L")
-        val (rightCol, rightTv) = budCol("R")
-        usageLeftText = leftTv
-        usageRightText = rightTv
-        row.addView(leftCol)
-        row.addView(rightCol)
-        card.addView(row)
-
-        usageCard = card
-        tiles.addView(card)
-    }
-
-    private fun renderUsage() {
-        val totals = BudsUsageStore.read(this)
-        usageLeftText?.text = BudsUsageStore.format(totals.leftSec)
-        usageRightText?.text = BudsUsageStore.format(totals.rightSec)
-        usageHintText?.text = if (totals.initialized) "Edit start" else "Set start"
-    }
-
-    private fun showUsageBaselineDialog() {
-        val dp = { v: Float -> ThemeRes.dp(this, v) }
-        val totals = BudsUsageStore.read(this)
-        val leftMinTotal = totals.leftSec / 60L
-        val rightMinTotal = totals.rightSec / 60L
-
-        fun numInput(value: Long, hintText: String) = android.widget.EditText(this).apply {
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            hint = hintText
-            setText(value.toString())
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dp(8f)
-            }
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24f), dp(12f), dp(24f), dp(4f))
-        }
-
-        val leftH = numInput(leftMinTotal / 60L, "Hours")
-        val leftM = numInput(leftMinTotal % 60L, "Min")
-        val rightH = numInput(rightMinTotal / 60L, "Hours")
-        val rightM = numInput(rightMinTotal % 60L, "Min")
-
-        container.addView(TextView(this).apply { text = "Left (L) — hours / min"; textSize = 13f })
-        container.addView(LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; addView(leftH); addView(leftM) })
-        container.addView(TextView(this).apply {
-            text = "Right (R) — hours / min"
-            textSize = 13f
-            setPadding(0, dp(12f), 0, 0)
-        })
-        container.addView(LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; addView(rightH); addView(rightM) })
-
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Total usage up to now")
-            .setMessage("Enter your current total from realme Link. Shobdo will continue recording from here.")
-            .setView(container)
-            .setPositiveButton("Save") { _, _ ->
-                BudsUsageStore.setBaseline(
-                    this,
-                    leftH.text.toString().toLongOrNull() ?: 0L,
-                    leftM.text.toString().toLongOrNull() ?: 0L,
-                    rightH.text.toString().toLongOrNull() ?: 0L,
-                    rightM.text.toString().toLongOrNull() ?: 0L,
-                )
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
     // ==================== Battery block ====================
@@ -944,14 +792,33 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     private fun paintLevelChips(activeStore: String) {
         if (levelChips.isEmpty()) return
         val p = ThemeRes.palette(this)
+        val isNothing = ThemeRes.nothing(this)
+        val dp = { v: Float -> ThemeRes.dp(this, v) }
         for ((store, chip) in levelChips) {
             val active = store == activeStore
-            chip.background = ThemeRes.ripple(
-                this,
-                ThemeRes.card(this, ThemeRes.FULL, fill = if (active) p.accent else p.background, solid = true)
-            )
-            chip.setTextColor(if (active) p.onAccent else p.textSecondary)
-            chip.typeface = if (active) ThemeRes.medium(this) else ThemeRes.regular(this)
+            if (isNothing) {
+                val bg = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = dp(999f).toFloat()
+                    setColor(android.graphics.Color.TRANSPARENT)
+                    setStroke(
+                        dp(1f).coerceAtLeast(1),
+                        if (active) p.accent else p.outline,
+                        dp(3.5f).toFloat(),
+                        dp(2.5f).toFloat()
+                    )
+                }
+                chip.background = ThemeRes.ripple(this, bg)
+                chip.setTextColor(if (active) p.accent else p.textSecondary)
+                chip.typeface = if (active) ThemeRes.bold(this) else ThemeRes.medium(this)
+            } else {
+                chip.background = ThemeRes.ripple(
+                    this,
+                    ThemeRes.card(this, ThemeRes.FULL, fill = if (active) p.accent else p.background, solid = true)
+                )
+                chip.setTextColor(if (active) p.onAccent else p.textSecondary)
+                chip.typeface = if (active) ThemeRes.medium(this) else ThemeRes.regular(this)
+            }
         }
     }
 
@@ -974,16 +841,18 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
 
     /**
      * The segments and the level picker, for the modes these buds have. Rebuilt when the model changes.
-     * In Expressive mode: text-only pill (ANC | Off | Transparency), header with active depth label on the
-     * right, and separate Smart / High / Medium / Low pill chips below when ANC is active.
+     * Both Expressive and Pixel art modes show: "Noise control" + active depth label header, text-only
+     * pill (ANC | Off | Transparency), and separate Smart / High / Medium / Low pill chips below when ANC is active.
      */
     private fun buildAnc() {
         val isMat = ThemeRes.material(this)
+        val isNothing = ThemeRes.nothing(this)
+        val modernNoise = isMat || isNothing
         val p = ThemeRes.palette(this)
         val dp = { v: Float -> ThemeRes.dp(this, v) }
         ancModes = AncModes.of(this)
         ancSegments = ANC_SEGMENTS.filter { if (it.first == "ANC") ancModes.levels.isNotEmpty() else ancModes.supports(it.first) }
-        val segIcons = if (isMat) emptyList() else ancSegments.map { it.third }
+        val segIcons = if (modernNoise) emptyList() else ancSegments.map { it.third }
         ancView = AncSegmentedView(this, ancSegments.map { getString(it.second) }, segIcons).apply {
             onSegmentTapped = { onAncCircleTapped(ancSegments[it].first) }
         }
@@ -993,7 +862,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             .map { m -> WidgetSettings.MODES.first { it.store == m } }
 
         val chooser: View
-        if (isMat) {
+        if (modernNoise) {
             levelView = null
             val chipsRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1036,7 +905,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             removeAllViews()
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                if (isMat) {
+                if (modernNoise) {
                     addView(LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = android.view.Gravity.CENTER_VERTICAL
@@ -1061,7 +930,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
                 }
                 addView(ancView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
                 addView(chooser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = dp(if (isMat) 12f else 8f) })
+                    .apply { topMargin = dp(if (modernNoise) 12f else 8f) })
             })
         }
     }

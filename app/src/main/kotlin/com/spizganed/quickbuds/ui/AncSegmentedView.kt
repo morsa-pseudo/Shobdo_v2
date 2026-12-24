@@ -475,8 +475,9 @@ class AncSegmentedView(
     private val capBounds = android.graphics.Rect()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // Expressive: clean pill capsule height (48dp for text pills, 52dp for mode bar with icons).
+        // Expressive & Pixel art text-only pills use clean 48dp capsule height.
         if (material) { setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 48f else if (iconOnly) 52f else 56f).toInt()); return }
+        if (nothing && icons.isEmpty()) { setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(48f).toInt()); return }
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(if (icons.isEmpty()) 48f else if (dots.isNotEmpty()) 72f else 62f).toInt())
     }
 
@@ -707,9 +708,48 @@ class AncSegmentedView(
         }
     }
 
+    private val dashStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1f)
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(dp(3.5f), dp(2.5f)), 0f)
+    }
+
+    /** Pixel art text-only pill: dashed outer capsule, dashed accent active pill, centered labels, no icons. */
+    private fun drawNothingTextPill(canvas: Canvas) {
+        val n = labels.size
+        if (n <= 0) return
+        val edge = dp(0.5f)
+        val fullRad = (height - edge * 2) / 2f
+        dashStrokePaint.color = p.outline
+        box.set(edge, edge, width - edge, height - edge)
+        canvas.drawRoundRect(box, fullRad, fullRad, dashStrokePaint)
+
+        val inset = dp(4f)
+        val segW = (width - inset * 2) / n
+        if (hasSelection(selected)) {
+            val left = inset + segW * pos
+            box.set(left, inset, left + segW, height - inset)
+            val innerRad = box.height() / 2f
+            dashStrokePaint.color = p.accent
+            canvas.drawRoundRect(box, innerRad, innerRad, dashStrokePaint)
+        }
+
+        textPaint.textSize = dp(13f)
+        textPaint.getTextBounds("H", 0, 1, capBounds)
+        val baseline = height / 2f + capBounds.height() / 2f
+        labels.forEachIndexed { i, label ->
+            val closeness = if (!hasSelection(selected)) 0f else (1f - kotlin.math.abs(pos - i)).coerceIn(0f, 1f)
+            textPaint.typeface = if (i == selected) ThemeRes.bold(context) else ThemeRes.medium(context)
+            textPaint.color = Palette.blend(p.textSecondary, p.accent, closeness)
+            val cx = inset + segW * i + segW / 2f
+            canvas.drawText(label, cx, baseline, textPaint)
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         if (material) { drawMaterial(canvas); return }
         if (!nothing) { drawQuickBuds(canvas); return }
+        if (icons.isEmpty()) { drawNothingTextPill(canvas); return }
         val h = height.toFloat()
         DotArt.draw(context, canvas, width, height) { track(it) }
 

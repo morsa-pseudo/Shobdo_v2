@@ -174,11 +174,13 @@ object SettingRowFactory {
      */
     fun noiseCard(row: LinearLayout) {
         val context = row.context
-        if (!ThemeRes.material(context)) return
+        val isMat = ThemeRes.material(context)
+        val isNothing = ThemeRes.nothing(context)
+        if (!isMat && !isNothing) return
         val dp = { v: Float -> ThemeRes.dp(context, v) }
         // Glass: the control is its own plate; no card round it.
-        if (ThemeRes.glass(context)) { row.background = null; row.setPadding(0, 0, 0, 0); return }
-        row.background = ThemeRes.card(context, 28f)
+        if (isMat && ThemeRes.glass(context)) { row.background = null; row.setPadding(0, 0, 0, 0); return }
+        row.background = ThemeRes.card(context, if (isNothing) 20f else 28f)
         row.setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
     }
 

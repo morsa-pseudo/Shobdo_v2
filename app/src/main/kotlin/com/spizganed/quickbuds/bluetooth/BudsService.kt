@@ -117,18 +117,6 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         if (stopped) stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
-    private val usageTick: Runnable = object : Runnable {
-        override fun run() {
-            val st = WidgetStateStore.read(this@BudsService)
-            if (st.connected && manager?.isConnected() == true) {
-                BudsUsageStore.recordTick(this@BudsService, true, st.leftStatus, st.rightStatus)
-                handler.postDelayed(this, 30_000L)
-            } else {
-                BudsUsageStore.stopSession()
-            }
-        }
-    }
-
     private val bluetoothStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val state = intent.getIntExtra(android.bluetooth.BluetoothAdapter.EXTRA_STATE, -1)
@@ -661,7 +649,6 @@ class BudsService : Service(), BudsConnectionManager.Listener {
     override fun onDestroy() {
         statusLog("[SVC] onDestroy")
         handler.removeCallbacksAndMessages(null)
-        BudsUsageStore.stopSession()
         dismissConnectPopup()
         dismissLiveConnectionUpdate()
         gameEq.stop()
@@ -850,13 +837,8 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         updateNotification()
         if (connected) {
             handler.removeCallbacks(idleCheck)
-            BudsUsageStore.resetSessionClock()
-            handler.removeCallbacks(usageTick)
-            handler.postDelayed(usageTick, 30_000L)
             maybeShowConnectPopup()
         } else {
-            handler.removeCallbacks(usageTick)
-            BudsUsageStore.stopSession()
             scheduleIdleCheck(IDLE_MS)
         }
     }
