@@ -36,7 +36,7 @@ object ProblemReport {
         val id = sc?.optString("model") ?: Capabilities.productId(c) ?: "?"
         val fw = sc?.optJSONArray("firmware")?.let { a -> (0 until a.length()).joinToString("/") { a.getString(it) } }
             ?: Capabilities.firmware(c) ?: "?"
-        return "QuickBuds ${UpdateChecker.installed(c)} | ${Build.MANUFACTURER} ${Build.MODEL} | " +
+        return "QuickBuds ${ThemeRes.appVersion(c)} | ${Build.MANUFACTURER} ${Build.MODEL} | " +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) | $model ($id) firmware $fw"
     }
 
@@ -145,7 +145,7 @@ object ProblemReport {
      */
     fun send(c: Context, r: Report): Pair<Boolean, String?> {
         val json = JSONObject()
-            .put("app", "QuickBuds ${UpdateChecker.installed(c)} Android")
+            .put("app", "QuickBuds ${ThemeRes.appVersion(c)} Android")
             .put("model", r.model)
             .put("categories", JSONArray(r.categories))
             .put("description", r.description)
@@ -174,7 +174,19 @@ object ProblemReport {
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             conn.outputStream.use { it.write(body.toByteArray()) }
             val code = conn.responseCode
-            val text = (if (code < 400) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val stream = if (code < 400) conn.inputStream else conn.errorStream
+            val text = stream?.buffered()?.use { input ->
+                val buf = ByteArray(64 * 1024)
+                val out = java.io.ByteArrayOutputStream()
+                var total = 0
+                while (total < 64 * 1024) {
+                    val n = input.read(buf, 0, minOf(buf.size, 64 * 1024 - total))
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    total += n
+                }
+                out.toString(Charsets.UTF_8.name())
+            }.orEmpty()
             return code to text
         } finally {
             conn.disconnect()

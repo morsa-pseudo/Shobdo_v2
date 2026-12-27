@@ -54,7 +54,7 @@ object UsagePing {
         if (!prefs.getBoolean(KEY_ENABLED, true)) return
         val today = System.currentTimeMillis() / 86_400_000L
         if (prefs.getLong(KEY_DAY, -1L) == today) return
-        val body = pingBody(UpdateChecker.installed(c), appId(c), prefs.getLong(KEY_REPLY_ID, 0L))
+        val body = pingBody(ThemeRes.appVersion(c), appId(c), prefs.getLong(KEY_REPLY_ID, 0L))
         Thread {
             try {
                 val conn = URL(URL_PING).openConnection() as HttpURLConnection
@@ -70,7 +70,19 @@ object UsagePing {
                         // The answer can carry the developer's reply to a report of this install. Store it once;
                         // the next ping confirms the id in `ack`, and the Worker then marks the reply seen.
                         val answer = runCatching {
-                            JSONObject(conn.inputStream.bufferedReader().readText()).optJSONObject("reply")
+                            val raw = conn.inputStream.buffered().use { stream ->
+                                val buf = ByteArray(64 * 1024)
+                                val out = java.io.ByteArrayOutputStream()
+                                var total = 0
+                                while (total < 64 * 1024) {
+                                    val n = stream.read(buf, 0, minOf(buf.size, 64 * 1024 - total))
+                                    if (n < 0) break
+                                    out.write(buf, 0, n)
+                                    total += n
+                                }
+                                out.toString(Charsets.UTF_8.name())
+                            }
+                            JSONObject(raw).optJSONObject("reply")
                         }.getOrNull()
                         val text = answer?.optString("text").orEmpty()
                         val replyId = answer?.optLong("id", 0L) ?: 0L

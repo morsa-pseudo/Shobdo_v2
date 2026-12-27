@@ -7,7 +7,6 @@ import {
   Bell,
   CheckCircle2,
   ChevronRight,
-  Download,
   Ear,
   FlaskConical,
   Gamepad2,
@@ -1066,7 +1065,6 @@ export default function App() {
                 </h2>
                 <div className={`flex flex-col ${pixel ? 'gap-2' : 'gap-[3px]'}`}>
                   {[
-                    { icon: Download, title: 'App update', sub: 'Check for new versions · 6.6.5' },
                     { icon: Info, title: 'About', sub: 'SHOBDO by Swagata' },
                     { icon: Shield, title: 'Privacy', sub: 'What the app stores and sends' },
                   ].map(({ icon: Icon, title, sub }) => (

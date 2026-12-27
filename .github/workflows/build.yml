@@ -51,19 +51,20 @@ jobs:
             echo "Reusing cached signing keystore so updates install over prior releases."
             mode="cache"
           else
-            # First-time fallback signing key (cached for future runs).
+            # First-time fallback signing key (cached for future runs) with a random password.
             # Add RELEASE_KEYSTORE_B64 and RELEASE_KEY_PROPERTIES secrets for permanent signing.
-            keytool -genkeypair -noprompt \
+            gen_pass=$(openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-24)
+            KS_PASS="$gen_pass" keytool -genkeypair -noprompt \
               -keystore local/keys/quickbuds-release.jks \
               -alias shobdo \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass shobdo123 -keypass shobdo123 \
+              -storepass:env KS_PASS -keypass:env KS_PASS \
               -dname "CN=SHOBDO by Swagata,O=SHOBDO,C=US"
             printf '%s\n' \
               'storeFile=local/keys/quickbuds-release.jks' \
-              'storePassword=shobdo123' \
+              "storePassword=$gen_pass" \
               'keyAlias=shobdo' \
-              'keyPassword=shobdo123' > local/keys/keystore.properties
+              "keyPassword=$gen_pass" > local/keys/keystore.properties
             mode="generated"
           fi
 
@@ -86,10 +87,13 @@ jobs:
                   sf = cand
           if not os.path.exists(sf):
               raise SystemExit(f"Keystore file not found: {sf}")
+          env = dict(os.environ)
+          env["KS_PASS"] = props["storePassword"]
           out = subprocess.check_output(
-              ["keytool", "-list", "-v", "-keystore", sf, "-alias", props["keyAlias"], "-storepass", props["storePassword"]],
+              ["keytool", "-list", "-v", "-keystore", sf, "-alias", props["keyAlias"], "-storepass:env", "KS_PASS"],
               text=True,
               stderr=subprocess.STDOUT,
+              env=env,
           )
           for line in out.splitlines():
               if "SHA256:" in line:
@@ -136,10 +140,12 @@ jobs:
 
       - name: Prepare APK output
         id: pkg
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           ver=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)
-          tag="v${ver}-build.${{ github.run_number }}"
-          apk="out/SHOBDO-by-Swagata-${ver}-build.${{ github.run_number }}.apk"
+          tag="v${ver}-build.${RUN_NUMBER}"
+          apk="out/SHOBDO-by-Swagata-${ver}-build.${RUN_NUMBER}.apk"
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -156,8 +162,14 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pkg.outputs.tag }}
+          APK: ${{ steps.pkg.outputs.apk }}
+          VER: ${{ steps.pkg.outputs.ver }}
+          RUN_NUMBER: ${{ github.run_number }}
+          SIGN_MODE: ${{ steps.sign.outputs.mode }}
+          SIGN_SHA256: ${{ steps.sign.outputs.sha256 }}
         run: |
-          gh release create "${{ steps.pkg.outputs.tag }}" "${{ steps.pkg.outputs.apk }}" \
-            --title "SHOBDO ${{ steps.pkg.outputs.ver }} (build ${{ github.run_number }})" \
-            --notes "Android release APK for realme Buds T500 Pro: SHOBDO app launcher name, hero card with Welcome to / SHOBDO by Swagata and T500 Pro cutout, custom T500 Pro case battery icon, thicker charge rings, icon-free Expressive and Pixel art Noise control cards (ANC / Off / Transparency + Smart / High / Medium / Low), dark/light header toggle, Total timer card removed, background auto-reconnect without persistent notification, case battery retention fix, and English-only Settings matching the preview. Signing: \`${{ steps.sign.outputs.mode }}\` (SHA-256: \`${{ steps.sign.outputs.sha256 }}\`)." \
+          gh release create "$TAG" "$APK" \
+            --title "SHOBDO ${VER} (build ${RUN_NUMBER})" \
+            --notes "Android release APK for realme Buds T500 Pro: SHOBDO app launcher name, hero card with Welcome to / SHOBDO by Swagata and T500 Pro cutout, custom T500 Pro case battery icon, thicker charge rings, icon-free Expressive and Pixel art Noise control cards (ANC / Off / Transparency + Smart / High / Medium / Low), dark/light header toggle, Total timer card removed, QuickBuds update checker & REQUEST_INSTALL_PACKAGES removed, background auto-reconnect without persistent notification, case battery retention fix, English-only Settings matching the preview, and hardened release workflow. Signing: \`${SIGN_MODE}\` (SHA-256: \`${SIGN_SHA256}\`)." \
             --latest

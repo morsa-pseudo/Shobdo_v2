@@ -41,7 +41,7 @@ class AboutActivity : Activity() {
             setPadding(0, dp(10f), 0, 0)
         })
         root.addView(TextView(this).apply {
-            text = getString(R.string.about_version, UpdateChecker.installed(this@AboutActivity))
+            text = getString(R.string.about_version, ThemeRes.appVersion(this@AboutActivity))
             textSize = 14f
             setTextColor(p.textSecondary)
             gravity = Gravity.CENTER

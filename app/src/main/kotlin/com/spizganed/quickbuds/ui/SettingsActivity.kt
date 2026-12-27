@@ -223,11 +223,7 @@ class SettingsActivity : Activity() {
                 startActivity(Intent(this, ReportActivity::class.java))
             })
 
-        val version = UpdateChecker.installed(this)
         section("App",
-            link(R.drawable.ic_set_download, "App update", "Check for new versions · $version") {
-                startActivity(Intent(this, UpdateActivity::class.java))
-            },
             link(R.drawable.ic_set_info, "About", "SHOBDO by Swagata") {
                 startActivity(Intent(this, AboutActivity::class.java))
             },

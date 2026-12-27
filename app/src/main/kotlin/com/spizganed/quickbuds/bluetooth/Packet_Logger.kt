@@ -57,7 +57,7 @@ object PacketLogger {
         if (logFile == null) {
             logFile = File(context.getExternalFilesDir(null), "packets.log")
             // The file goes on over app starts and days, and the lines have only the time.
-            log("APP START: QuickBuds ${com.spizganed.quickbuds.ui.UpdateChecker.installed(context)}, Android ${android.os.Build.VERSION.RELEASE}")
+            log("APP START: QuickBuds ${com.spizganed.quickbuds.ui.ThemeRes.appVersion(context)}, Android ${android.os.Build.VERSION.RELEASE}")
         }
     }
 

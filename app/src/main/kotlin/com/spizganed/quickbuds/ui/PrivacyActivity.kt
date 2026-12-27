@@ -9,9 +9,8 @@ import android.widget.Toast
 import com.spizganed.quickbuds.R
 
 /**
- * Settings › Privacy: explains the daily install count and report ID, toggles all online features
- * (install count, background update checks, beta channel), disables them all at once, and resets
- * the install ID.
+ * Settings › Privacy: explains the daily install count and report ID, toggles the daily install
+ * count, disables it, and resets the install ID.
  */
 class PrivacyActivity : Activity() {
 
@@ -39,38 +38,18 @@ class PrivacyActivity : Activity() {
         pingSwitch.setOnCheckedChangeListener { _, on ->
             prefs.edit().putBoolean(UsagePing.KEY_ENABLED, on).apply()
         }
-        val autoSwitch = SettingRowFactory.buildSwitch(this, prefs.getBoolean(UpdateChecker.KEY_AUTO, true))
-        autoSwitch.setOnCheckedChangeListener { _, on ->
-            prefs.edit().putBoolean(UpdateChecker.KEY_AUTO, on).apply()
-            UpdateChecker.syncBackground(this)
-        }
-        val betaSwitch = SettingRowFactory.buildSwitch(this, UpdateChecker.beta(this))
-        betaSwitch.setOnCheckedChangeListener { _, on ->
-            UpdateChecker.setBeta(this, on)
-        }
-
         root.addView(SettingRowFactory.card(this).apply {
             (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(12f)
             SettingRowFactory.addRow(this, SettingRowFactory.build(
                 this@PrivacyActivity, R.drawable.ic_eye, R.string.settings_ping_title, R.string.settings_ping_sub, pingSwitch
             ) { pingSwitch.performClick() })
-            SettingRowFactory.addRow(this, SettingRowFactory.build(
-                this@PrivacyActivity, R.drawable.ic_update, R.string.update_auto_title, R.string.update_auto_sub, autoSwitch
-            ) { autoSwitch.performClick() })
-            SettingRowFactory.addRow(this, SettingRowFactory.build(
-                this@PrivacyActivity, R.drawable.ic_beta, R.string.update_beta_title, R.string.update_beta_sub, betaSwitch
-            ) { betaSwitch.performClick() })
         })
 
         val disableAllRow = SettingRowFactory.build(
             this, R.drawable.ic_eye_off, R.string.privacy_disable_all, R.string.privacy_disable_all_sub, null
         ) {
-            prefs.edit().putBoolean(UsagePing.KEY_ENABLED, false).putBoolean(UpdateChecker.KEY_AUTO, false).apply()
-            UpdateChecker.setBeta(this, false)
-            UpdateChecker.cancelBackground(this)
+            prefs.edit().putBoolean(UsagePing.KEY_ENABLED, false).apply()
             pingSwitch.isChecked = false
-            autoSwitch.isChecked = false
-            betaSwitch.isChecked = false
             Toast.makeText(this, R.string.privacy_all_disabled, Toast.LENGTH_SHORT).show()
         }
         lateinit var resetRow: LinearLayout

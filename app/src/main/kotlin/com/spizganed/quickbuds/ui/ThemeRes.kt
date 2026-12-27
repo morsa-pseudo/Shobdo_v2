@@ -94,6 +94,14 @@ object ThemeRes {
         else -> R.style.Theme_App_OLED
     }
 
+    /** Reads the installed app version name from PackageManager without network/updater dependencies. */
+    fun appVersion(context: Context): String = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
+    } catch (e: Exception) {
+        com.spizganed.quickbuds.bluetooth.PacketLogger.error("installed version", e)
+        "0"
+    }
+
     fun builtInName(context: Context, id: String): String = context.getString(
         when (id) {
             PaletteStore.DARK -> R.string.theme_classic_dark
